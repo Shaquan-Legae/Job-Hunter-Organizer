@@ -29,6 +29,7 @@
 }
 
 * { box-sizing: border-box; }
+html { scroll-padding-block-end: 8rem; } /* keeps a focused control clear of #messages */
 body {
   margin: 0 auto;
   max-width: 76rem;
@@ -89,7 +90,8 @@ progress { width: 100%; accent-color: var(--accent); }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 h2:focus { outline: none; } /* focused by script only, so screen readers know where they are */
 [role=alert]:not(:empty) { color: var(--urgent); font-weight: 600; margin-block-start: 1rem; }
-[role=status]:not(:empty) { margin-block-start: 1rem; }
+#messages { position: sticky; inset-block-end: 0; margin-block-start: 1.5rem; } /* seen wherever you have scrolled to */
+#messages p:not(:empty) { background: var(--card); border: 1px solid var(--edge); border-radius: .5rem; margin: 0 0 1rem; padding: .75rem 1rem; }
 
 /* Tasks and notes */
 #plan ol { padding-inline-start: 1.5rem; margin-block: .75rem .25rem; }

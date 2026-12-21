@@ -33,10 +33,10 @@ async function api(path, method = 'GET', body) {
 }
 
 async function refresh() {
-  const focused = document.activeElement?.id;
   const state = await api(`/api/state?minutes=${$('minutes').value}`);
+  const focused = document.activeElement?.id; // read after the wait, so typing elsewhere meanwhile isn't interrupted
   $('today').textContent = showDate(state.today);
-  $('written_on').value ||= state.today;
+  $('written_on').defaultValue = state.today; // changes the field only if the person hasn't
   drawPlan(state);
   drawTasks('mine', state.mine, 'Nothing to do yet. Add a note and your tasks appear here, most urgent first.');
   drawTasks('waiting', state.waiting, 'You are not waiting on anyone.');
@@ -68,9 +68,12 @@ function drawTasks(place, tasks, empty) {
 function drawTask(task) {
   const box = el('input', { type: 'checkbox', id: `done-${task.id}`, checked: Boolean(task.done) });
   box.addEventListener('change', () => run(async () => {
-    await api(`/api/tasks/${task.id}`, 'PATCH', { done: box.checked });
+    const done = box.checked;
+    box.checked = Boolean(task.done); // shows the saved state, even if saving fails
+    await api(`/api/tasks/${task.id}`, 'PATCH', { done });
     await refresh();
-    $('status').textContent = `${task.task}: ${box.checked ? 'done' : 'back on your list'}.`;
+    const name = task.task.length > 60 ? `${task.task.slice(0, 60)}…` : task.task;
+    $('status').textContent = `${name}: ${done ? 'done' : 'back on your list'}.`;
     $('mine-title').focus({ preventScroll: true }); // the task has moved to another list
   }));
   const edit = el('button', { type: 'button', id: `edit-${task.id}` }, 'Edit');
@@ -89,7 +92,7 @@ function drawTask(task) {
     box,
     el('div', {},
       el('label', { htmlFor: box.id }, task.task),
-      el('p', {}, task.why && el('strong', { className: task.level <= 1 ? 'urgent' : '' }, task.why), task.why && ' · ', facts),
+      el('p', {}, task.why && el('strong', { className: task.urgent ? 'urgent' : '' }, task.why), task.why && ' · ', facts),
       task.quote && el('q', {}, task.quote),
       ...task.flags.map(flag => el('p', { className: 'warning' }, flag))),
     edit);
@@ -99,7 +102,10 @@ function drawNote(note) {
   const remove = el('button', { type: 'button', id: `note-${note.id}` }, 'Delete');
   remove.setAttribute('aria-label', `Delete ${note.title}`);
   remove.addEventListener('click', async () => {
-    if (!await confirmDelete('Delete this note?', `“${note.title}” and all its tasks will be deleted. You can't undo this.`)) return;
+    if (!await confirmDelete('Delete this note?', `“${note.title}” and all its tasks will be deleted. You can't undo this.`)) {
+      $(remove.id)?.focus(); // the button may have been drawn again meanwhile
+      return;
+    }
     run(async () => {
       await api(`/api/notes/${note.id}`, 'DELETE');
       await refresh();
@@ -117,7 +123,7 @@ function openEdit(task) {
   editing = task;
   const { elements } = $('edit-form');
   for (const name of ['task', 'owner', 'due', 'minutes', 'importance']) elements[name].value = task[name] ?? '';
-  $('edit-error').textContent = '';
+  $('error').textContent = $('edit-error').textContent = '';
   $('edit').showModal();
 }
 
@@ -130,14 +136,15 @@ function confirmDelete(title, text) {
     () => resolve($('confirm').returnValue === 'delete'), { once: true }));
 }
 
-// Runs one action and shows its error, if any, in the given place.
+// Runs one action and shows its error, if any: in the edit dialog while that is open, otherwise on the page.
 async function run(action, place = $('error')) {
   $('status').textContent = place.textContent = '';
+  if (!$('edit').open) $('error').textContent = ''; // an error behind the dialog hasn't been read yet
   try {
     await action();
   } catch (error) {
+    if (!$('edit').open) place = $('error');
     place.textContent = error.message;
-    if (place === $('error')) refresh().catch(() => {}); // so a tick that failed doesn't stay ticked
   }
 }
 
@@ -145,18 +152,18 @@ $('note-form').addEventListener('submit', async event => {
   event.preventDefault();
   const form = event.target;
   const button = form.querySelector('button');
-  button.disabled = true;
+  button.disabled = form.text.readOnly = form.written_on.readOnly = true; // the form is emptied afterwards
   $('reading').hidden = false;
   await run(async () => {
     const note = await api('/api/notes', 'POST', { text: form.text.value, written_on: form.written_on.value });
     form.reset(); // only after it is saved, so a failure never loses the pasted text
     await refresh();
     $('status').textContent = note.tasks
-      ? `${note.title}: ${note.tasks} task${note.tasks === 1 ? '' : 's'} found. ${note.summary}`
-      : `${note.title}: saved. There was nothing to do in this note. ${note.summary}`;
+      ? `${note.title}: ${note.tasks} task${note.tasks === 1 ? '' : 's'} found. The summary is under Notes.`
+      : `${note.title}: saved. There was nothing to do in this note.`;
   });
   $('reading').hidden = true;
-  button.disabled = false;
+  button.disabled = form.text.readOnly = form.written_on.readOnly = false;
 });
 
 $('edit-form').addEventListener('submit', event => {
@@ -170,6 +177,7 @@ $('edit-form').addEventListener('submit', event => {
   }, $('edit-error'));
 });
 
+$('edit').addEventListener('close', () => $(`edit-${editing.id}`)?.focus({ preventScroll: true }));
 $('edit-cancel').addEventListener('click', () => $('edit').close());
 $('edit-delete').addEventListener('click', async () => {
   if (!await confirmDelete('Delete this task?', `“${editing.task}” will be deleted. You can't undo this.`)) return;
@@ -182,4 +190,6 @@ $('edit-delete').addEventListener('click', async () => {
 });
 
 $('minutes').addEventListener('change', () => run(refresh));
+// A page left open overnight would otherwise keep yesterday's date and order.
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh().catch(() => {}); });
 run(refresh);

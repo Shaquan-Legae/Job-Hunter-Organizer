@@ -8,13 +8,13 @@ Set "Date of the note" to 21 December 2026 each time, so the dates match [`sampl
 
 1. Paste the [recruiter email](../samples/1-recruiter-email.txt). The sheet you pasted into comes back with those words marked. Choose the words under any task to see them in the note.
 2. Look at **Waiting on others**. Thandi phones the references, so that task isn't on my list.
-3. Paste the [messy interview notes](../samples/2-messy-interview-notes.txt). Look for "No owner given", and the red question mark beside 05/01/2027.
+3. Choose **Add a note** and paste the [messy interview notes](../samples/2-messy-interview-notes.txt). Look for "No owner given", and the red question mark beside 05/01/2027.
 4. Change **Time you have** from 2 hours to 30 minutes. Tasks that no longer fit move from Today to Later.
 5. Tick a task off, and its words are crossed out in the note. Then edit one that has a question mark: the mark goes away, because a person has checked it.
 6. Under **Ask your notes**, type "When is my coding test due?". The answer is the note's own words, marked where they sit.
-7. Choose the other note in the list on the left to go back to it.
+7. Choose the other note in the list on the left to go back to it. In a narrower window, choose **Your notes** first.
 8. Choose **Print or save as PDF** for a checklist of what is still open.
-9. Paste the [friendly chat](../samples/4-no-tasks.txt). An empty list is the right answer.
+9. Choose **Add a note** and paste the [friendly chat](../samples/4-no-tasks.txt). An empty list is the right answer.
 
 This is what should happen. The AI can word a task differently each time.
 

@@ -48,7 +48,7 @@ The prompt asks for **exact words** instead of conclusions. That one choice make
 | "Me" | Do the quote, or the words just before it in the sentence, say I, you, my or similar? | The owner becomes empty |
 | Deadline words | Are they in the note? | They are removed and the task is flagged |
 | Minutes | Between 5 and 480? | Moved to the nearest limit |
-| A task it already gave | Same wording? | Dropped |
+| A task it already gave | Same task and date, from the same sentence? | Dropped |
 
 Capital letters, line breaks and curly quotes are ignored when comparing, so a difference in layout isn't treated as a mistake.
 
@@ -60,20 +60,24 @@ If the answer can't be read at all, the app asks once more and then stops with a
 
 ### `dates.py`: words into dates
 
-Each phrase gives a date, and also whether the app is **sure**.
+It works in three steps: tidy the words, find every date in them, then decide. Each phrase gives a date, and also whether the app is **sure**. Two different dates in one phrase are never sure; the last one is used, because people correct themselves ("the 15th, no wait, the 12th").
 
 | Words (note written Monday 21 December 2026) | Date | Sure? |
 |---|---|---|
 | tomorrow, tmrw | 22 December 2026 | Yes |
-| by Friday | 25 December 2026 | Yes |
-| 8 January | 8 January 2027 | Yes: a date long past means next year |
+| by Friday, by Fri, end of day Friday | 25 December 2026 | Yes |
+| the 15th | 15 January 2027 | Yes: the next 15th |
+| 8 January | 8 January 2027 | Yes: the nearest one, up to 60 days back |
 | end of January | 31 January 2027 | Yes |
 | 05/01/2027 | 5 January 2027 | No: day first in South Africa, month first in the United States |
 | next Friday | 1 January 2027 | No: people use it for this week's or next week's Friday |
 | Thursday 8 January 2027 | 8 January 2027 | No: that day is a Friday |
+| 8-10 January | 10 January 2027 | No: two dates in one phrase |
+| the day before the interview, last Friday | None | No: any date would be a guess |
+| first Monday of January | None | No: exact, but not handled yet |
 | soon, next week, mid January | None | The words are shown instead |
 
-When the app isn't sure, it uses the likelier date and asks you to check it.
+When the app isn't sure, it uses the likelier date, or none, and asks you to check it.
 
 "Today" is always the date in South Africa, even if the computer is set to another time zone.
 
@@ -113,9 +117,11 @@ A high-importance task moves up one level, but never above work that is due toda
 | `DELETE /api/notes/{id}`, `DELETE /api/tasks/{id}` | Deletes |
 
 - **One address for the whole page.** After any change the page asks for everything again, so the lists and the plan can't disagree. This would be slow with thousands of tasks, but not with one person's job hunt.
+- **"Me" stays "Me".** If you type "me" or "myself" as the owner, the task stays on your own list.
 - **Editing clears the flags**, because a person has now looked at the task. Ticking it off doesn't.
 - **Status codes** say what went wrong: 409 for a repeated note, 422 for bad input, 502 when Gemini failed.
-- **Protection.** The app only answers to `localhost`, so another website can't reach it under a different name. A browser rule blocks any script that isn't the app's own.
+- **Protection.** The app only answers to `localhost` and its own Render address, so another website can't reach it under a different name. A browser rule blocks any script that isn't the app's own.
+- **Password.** If `APP_PASSWORD` is set, every page and address needs it. Online the app refuses to start without one, because a forgotten setting would show your notes to everyone.
 
 ### `static/`: the page
 

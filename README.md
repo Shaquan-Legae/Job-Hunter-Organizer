@@ -39,6 +39,14 @@ python -m pytest
 python try_samples.py
 ```
 
+## Put it online (Render)
+
+1. In Render, choose **New > Web Service** and connect your copy of this repo.
+2. Set the language to Python 3, the build command to `pip install -r requirements.txt`, and the start command to `uvicorn app.main:app --host 0.0.0.0 --port $PORT`.
+3. Add these environment variables: `GEMINI_API_KEY`, `APP_PASSWORD` (a long password you choose) and `PYTHON_VERSION` set to `3.12.11`.
+
+The browser asks for the password; any user name works. The app won't start online without one. On Render's free plan the notes are erased whenever the service sleeps or restarts. To keep them, use a paid plan with a disk at `/var/data` and set `DB_PATH` to `/var/data/organiser.db`.
+
 ## The sample notes
 
 | Sample | What makes it hard |
@@ -73,7 +81,7 @@ The correct answers in [`samples/expected.json`](samples/expected.json) were wri
 
 - **In the app:** Gemini reads the note and returns the title, summary and tasks.
 - **To build it:** I used Claude Code to plan, write and test nearly all of the code and documents. I asked for the design decisions before anything was built, chose Gemini, and removed a second, local AI model from the plan to keep it simple.
-- **Checking its work:** automated tests, correct answers written before running the samples, and a check of the finished page in a real browser.
+- **Checking its work:** automated tests, correct answers written before running the samples, a check of the finished page in a real browser, and two rounds of review by separate AI agents that were asked to break it. They found real bugs that the tests had missed, such as "end of day Friday" being read as today. Some of the first fixes were wrong too, so the date rules were rewritten to find every date in a phrase and ask when there is more than one.
 
 ### One place the AI got it wrong
 
@@ -88,7 +96,7 @@ The fix was to also read the words just before the quote in the same sentence. T
 - Date words are understood in English only.
 - The check proves the words are in your note, not that the AI understood them. It can still miss a task, or give it to the wrong person named in the note.
 - The time for each task is the AI's estimate. You can edit it.
-- There is no login, so it should only run on your own computer.
+- There are no user accounts. Online, one password protects the whole app, and everyone who has it shares the same notes.
 - On Gemini's free tier, Google may use what you send to improve its products. Leave out ID numbers and passwords.
 
 ## With more time
@@ -96,4 +104,4 @@ The fix was to also read the words just before the quote in the same sentence. T
 1. Spot the same task across different notes and offer to merge them.
 2. Collect more real notes with correct answers, and measure how often the AI misses a task.
 3. Send due dates to a phone calendar.
-4. Add logins, then put it online.
+4. Add user accounts, so that more than one person can use it.

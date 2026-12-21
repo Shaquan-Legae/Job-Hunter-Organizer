@@ -14,12 +14,35 @@ SURE = {
     "the day after tomorrow": "2026-12-23", "in 3 days": "2026-12-24", "within two weeks": "2027-01-04",
     "by Friday": "2026-12-25", "end of the week": "2026-12-25", "end of the month": "2026-12-31",
     "end of January": "2027-01-31",
+    "EOD Friday": "2026-12-25", "end of day": "2026-12-21", "end of day tomorrow": "2026-12-22",
+    "by Fri": "2026-12-25", "Weds": "2026-12-23", "Thurs 5pm": "2026-12-24",
+    "Friday the 8th": "2027-01-08", "Monday 4th": "2027-01-04", "by the 15th": "2027-01-15",
+    "the 23rd at noon": "2026-12-23", "fifteenth of January": "2027-01-15", "twenty first of January": "2027-01-21",
+    "Jan. 8": "2027-01-08", "end January": "2027-01-31", "8 January 0900": "2027-01-08", "8 January 14:00": "2027-01-08",
+    "2027/01/05": "2027-01-05", "2027-01-08T10:00": "2027-01-08", "15-01-2027": "2027-01-15", "15/01": "2027-01-15",
+    "in 48 hours": "2026-12-23", "last day to apply is 8 January": "2027-01-08",
+    "March the 8th": "2027-03-08", "15th, March": "2027-03-15", "8-Jan-2027": "2027-01-08", "15Jan": "2027-01-15", "15Jan2027": "2027-01-15",
+    "30 Nov 27": "2027-11-30", "10 Dec '27": "2027-12-10", "8 January 17h00": "2027-01-08", "Jan 8 2pm": "2027-01-08",
+    "last day of applications is 15 January 2027": "2027-01-15", "on or before 15 January 2027": "2027-01-15",
+    "within 3 days of receipt, by 15 January 2027": "2027-01-15", "15 January 2027 or until filled": "2027-01-15",
+    "15 January 2027, the day before the interview": "2027-01-15", "the first may be sent by 15 January": "2027-01-15",
+    "by the 15th latest": "2027-01-15", "the 15th by 5pm": "2027-01-15", "15th of next month": "2027-01-15",
+    "Fri 15": "2027-01-15", "Friday 5pm": "2026-12-25", "by Friday at 10 or 11": "2026-12-25",
+    "within 48 hrs": "2026-12-23", "within 14 (fourteen) days": "2027-01-04", "3 days from now": "2026-12-24",
+    "tomorrow, Tuesday": "2026-12-22", "EOW": "2026-12-25", "EOM": "2026-12-31", "COB": "2026-12-21",
+    "end of next month": "2027-01-31",
 }
 UNSURE = {
     "next Friday": "2027-01-01",            # this week's Friday, or next week's?
     "05/01/2027": "2027-01-05",             # 5 January here, 1 May in the United States
     "Monday": "2026-12-28",                 # written on a Monday: today, or a week from now?
     "Thursday 8 January 2027": "2027-01-08",  # 8 January 2027 is a Friday
+    "05/01": "2027-01-05", "next Fri": "2027-01-01", "Monday the 8th": "2027-01-08",
+    "8-10 January": "2027-01-10", "today or tomorrow": "2026-12-22",  # two dates in one phrase
+    "extended from 8 January to 15 January 2027": "2027-01-15", "January 8-10": "2027-01-10",
+    "13/01/2027 - 15/01/2027": "2027-01-15", "8/9 January": "2027-01-09", "the 27th and 28th": "2026-12-28",
+    "15 & 16 January": "2027-01-16", "Monday to Friday": "2026-12-25", "tomorrow (Friday)": "2026-12-22",
+    "the fifteenth of January I think it was no wait she said the 12th of January": "2027-01-12",
 }
 
 
@@ -33,9 +56,22 @@ def test_dates_worth_asking_about(words, expected):
     assert resolve(words, MONDAY) == (date.fromisoformat(expected), False)
 
 
-@pytest.mark.parametrize("words", ["soon", "asap", "next week", "mid January", "over the weekend", "31 February 2027"])
+@pytest.mark.parametrize("words", ["soon", "asap", "next week", "mid January", "over the weekend", "31 February 2027",
+                                   "before the 2nd interview", "24/7"])
 def test_no_exact_day_means_no_date(words):
     assert resolve(words, MONDAY)[0] is None
+
+
+@pytest.mark.parametrize("words", ["last Friday", "a week from Friday", "Friday week", "the day before 8 January",
+                                   "within 10 days of the interview", "31 November", "5 days before 8 January",
+                                   "first Monday of January", "2nd Friday of January", "a week today",
+                                   "a week on Friday", "Friday fortnight", "Friday week at 5"])
+def test_dates_that_would_be_a_guess_are_asked_about(words):
+    assert resolve(words, MONDAY) == (None, False)
+
+
+def test_a_date_just_past_stays_in_the_past_over_new_year():
+    assert resolve("28 December", date(2027, 1, 3))[0] == date(2026, 12, 28)
 
 
 def test_dates_count_from_when_the_note_was_written():

@@ -6,11 +6,11 @@ A short tour of the app, and answers to the questions people are likely to ask. 
 
 Set "Date of the note" to 21 December 2026 each time, so the dates match [`samples/expected.json`](../samples/expected.json).
 
-1. Paste the [recruiter email](../samples/1-recruiter-email.txt). Each task shows the words it came from.
+1. Paste the [recruiter email](../samples/1-recruiter-email.txt). The sheet you pasted into comes back with those words marked. Choose the words under any task to see them in the note.
 2. Look at **Waiting on others**. Thandi phones the references, so that task isn't on my list.
-3. Paste the [messy interview notes](../samples/2-messy-interview-notes.txt). Look for "no owner given", and the question about 05/01/2027.
-4. Change **Time you have today** from 2 hours to 30 minutes. The plan changes.
-5. Tick a task off. Then edit one that has a warning: the warning goes away, because a person has checked it.
+3. Paste the [messy interview notes](../samples/2-messy-interview-notes.txt). Look for "No owner given", and the red question mark beside 05/01/2027.
+4. Change **Time you have** from 2 hours to 30 minutes. Tasks that no longer fit move from Today to Later.
+5. Tick a task off, and its words are crossed out in the note. Then edit one that has a question mark: the mark goes away, because a person has checked it.
 6. Paste the [friendly chat](../samples/4-no-tasks.txt). An empty list is the right answer.
 
 This is what should happen. The AI can word a task differently each time.

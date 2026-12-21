@@ -2,7 +2,7 @@
 
 Job hunting creates a lot of messy text: recruiter emails, job adverts, interview notes, voice notes. The things you have to do are buried inside it.
 
-Paste any of it here. You get a short summary and a list of action items, with an owner and a due date where the text gives them. All your action items sit in one list, most urgent first, and the app suggests what to do today in the time you have.
+Paste any of it here. You get a short summary and a list of action items, with an owner and a due date where the text gives them. All your action items sit in one place, most urgent first, and the app suggests what to do today in the time you have. Your note stays beside the list with the words behind each task marked, so you can check any of them.
 
 **The main idea:** the AI only finds the words. Ordinary Python code checks those words against your note, works out the dates and decides what matters most. If something is missing or unclear, the app says so. It doesn't guess.
 
@@ -60,9 +60,10 @@ The correct answers in [`samples/expected.json`](samples/expected.json) were wri
 | Every task must quote the note | If the quote isn't in the note, the task is flagged. An owner or deadline that isn't in the note is removed and flagged. |
 | A missing owner or date stays missing | "No owner given" is useful. A wrong name or date could cost someone an interview. |
 | Dates count from the day the note was written | "Tomorrow" in last week's email doesn't mean tomorrow. |
+| The note stays on screen with the found words marked | Checking the AI should take one look. Choose the words under a task and they are filled in where they sit in the note. Choose them in the note and you go back to the task. |
 | Fixed rules rank the tasks | The page can show the reason, such as "Due tomorrow, important". The AI only suggests whether a task is high importance. |
 | Tasks owned by other people have their own list | You can't do them, so they shouldn't push your own work down. |
-| **Today's plan** (my extra) | A long list doesn't tell you where to start. Say how much time you have and it fills that time, and warns you if something due today doesn't fit. |
+| **Today's plan** (my extra) | A long list doesn't tell you where to start. Say how much time you have. What fits goes under Today, the rest under Later, and you get a warning if something due today doesn't fit. |
 | SQLite, and a page with no framework | One file for the data and nothing to build. It suits one person on one computer. |
 | Only Gemini | It has a free tier and can return data in a fixed shape. One AI means one set of behaviour to test. |
 
@@ -97,3 +98,7 @@ The fix was to also read the words just before the quote in the same sentence. T
 2. Collect more real notes with correct answers, and measure how often the AI misses a task.
 3. Send due dates to a phone calendar.
 4. Add user accounts, so that more than one person can use it.
+
+## Fonts
+
+The page uses Schibsted Grotesk and Literata, both under the [SIL Open Font License](https://openfontlicense.org). They are stored in `app/static/fonts`, so the page loads nothing from other sites.

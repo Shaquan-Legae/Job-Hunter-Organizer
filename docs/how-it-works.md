@@ -127,6 +127,11 @@ A high-importance task moves up one level, but never above work that is due toda
 ### `static/`: the page
 
 - **Plain HTML, CSS and JavaScript.** There is one screen, so a framework would add an install and build step without saving much code.
+- **One sheet.** You paste into it, and it comes back as your note with the found words marked. The note is the evidence, so it stays next to the tasks.
+- **Each task appears once.** What fits the time you have is under Today and the rest is under Later, so there is no separate plan to compare with the list.
+- **Two colours with fixed meanings**, like an editor's red and blue pencil. Blue marks the words a task came from. Red means "look at this": something is due now, or the app has a question. Each red note also has a question mark or words, so colour is never the only sign.
+- **Two typefaces with fixed meanings.** Words in the serif face are copied exactly from your note. Everything else is the app talking.
+- **Finding the words again.** `findQuote()` in `app.js` ignores spacing, capitals and curly quotes, the same as the check on the server. `markUp()` then splits the note where a quote starts or ends, so two tasks can share the same words.
 - **Text is only ever added as text**, never as HTML. A note that contains code is shown, not run.
 - **Keyboard and screen readers.** Every control has a label, messages are announced, and focus stays in a sensible place after each change.
 - **It follows your light or dark setting** and works on a phone-sized screen.

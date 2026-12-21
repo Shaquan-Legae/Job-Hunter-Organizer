@@ -39,8 +39,8 @@ async function api(path, method = 'GET', body) {
   const data = await reply.json().catch(() => ({}));
   if (reply.ok) return data;
   if (typeof data.detail === 'string') throw new Error(data.detail);
-  throw new Error(reply.status === 422
-    ? 'That was not accepted. Notes can be up to 12,000 characters, and dates must be real dates.'
+  throw new Error(reply.status === 413
+    ? 'That is too long. Notes can be up to 12,000 characters.'
     : 'Something went wrong in the organiser. Try again.');
 }
 

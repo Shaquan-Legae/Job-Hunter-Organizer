@@ -36,7 +36,7 @@ EDITABLE = ("task", "owner", "due", "minutes", "importance", "done", "flags")
 def connect():
     """One connection per request. Commits if all went well, undoes everything if not."""
     path = Path(os.getenv("DB_PATH", "data/organiser.db"))
-    path.parent.mkdir(parents=True, exist_ok=True)
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)  # only you can open a new folder
     db = sqlite3.connect(path)
     db.row_factory = sqlite3.Row
     db.execute("PRAGMA foreign_keys = ON")  # SQLite ignores ON DELETE CASCADE without this

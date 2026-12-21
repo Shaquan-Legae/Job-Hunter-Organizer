@@ -3,6 +3,7 @@ import json
 import os
 import subprocess
 import sys
+import time
 from datetime import date
 
 import pytest
@@ -207,7 +208,7 @@ def test_empty_and_huge_notes_are_refused(client, text):
 
 def test_password_protects_the_page_and_the_data(client, monkeypatch):
     monkeypatch.setattr(main, "PASSWORD", "correct horsé")
-    for path in ("/", "/api/state", "/docs"):
+    for path in ("/", "/api/state"):
         assert client.get(path).status_code == 401
         assert client.get(path, auth=("me", "wrong")).status_code == 401
         assert client.get(path, auth=("me", "correct horsé".encode())).status_code == 200
@@ -218,3 +219,105 @@ def test_it_refuses_to_start_online_without_a_password():
     env = {**os.environ, "RENDER_EXTERNAL_HOSTNAME": "x.onrender.com", "APP_PASSWORD": ""}
     result = subprocess.run([sys.executable, "-c", "import app.main"], env=env, capture_output=True, text=True)
     assert "Set APP_PASSWORD" in result.stderr
+
+
+# --- protection
+
+@pytest.fixture(autouse=True)
+def nobody_has_guessed_yet():
+    main.wrong.clear()
+
+
+def test_a_short_password_is_refused_online():
+    env = {**os.environ, "RENDER_EXTERNAL_HOSTNAME": "x.onrender.com", "APP_PASSWORD": "fifteen-letters"}
+    result = subprocess.run([sys.executable, "-c", "import app.main"], env=env, capture_output=True, text=True)
+    assert "at least 16 characters" in result.stderr
+
+
+def test_guessing_the_password_is_stopped_for_that_address_only(client, monkeypatch):
+    monkeypatch.setattr(main, "PASSWORD", "right")
+    monkeypatch.setattr(main, "ONLINE", "localhost")
+    clock = [1000.0]
+    monkeypatch.setattr(main.time, "monotonic", lambda: clock[0])
+    def visit(address, password="right", **extra):
+        return client.get("/", auth=("me", password), headers={"cf-connecting-ip": address, **extra}).status_code
+    for _ in range(main.TRIES):
+        assert visit("1.1.1.1", "wrong") == 401
+    assert visit("1.1.1.1") == 429  # even the right password waits, or guessing would still work
+    assert visit("1.1.1.1", **{"x-forwarded-for": "9.9.9.9"}) == 429
+    assert visit("2.2.2.2") == 200
+    clock[0] += main.PER_SECONDS
+    assert visit("1.1.1.1") == 200
+
+
+def test_the_first_visit_is_not_a_guess(client, monkeypatch):
+    monkeypatch.setattr(main, "PASSWORD", "right")
+    for _ in range(main.TRIES + 5):
+        assert client.get("/").status_code == 401
+    assert client.get("/", auth=("me", "right")).status_code == 200
+
+
+def test_ipv6_neighbours_count_as_one_address(client, monkeypatch):
+    monkeypatch.setattr(main, "PASSWORD", "right")
+    monkeypatch.setattr(main, "ONLINE", "localhost")
+    for i in range(main.TRIES):
+        client.get("/", auth=("me", "wrong"), headers={"cf-connecting-ip": f"2001:db8::{i:x}"})
+    assert client.get("/", auth=("me", "right"), headers={"cf-connecting-ip": "2001:db8:0:0:ff::1"}).status_code == 429
+
+
+@pytest.mark.parametrize("site", ["cross-site", "same-site", "none"])
+def test_other_sites_cannot_write(client, site):
+    headers = {"sec-fetch-site": site}
+    assert client.post("/api/notes", json={"text": NOTE}, headers=headers).status_code == 403
+    assert client.delete("/api/notes/1", headers=headers).status_code == 403
+    assert client.post("/api/notes", json={"text": NOTE}, headers={"sec-fetch-site": "same-origin"}).status_code == 201
+
+
+@pytest.mark.parametrize("kind", [None, "text/plain", "application/x-www-form-urlencoded"])
+def test_only_json_is_read(client, kind):
+    body = json.dumps({"text": NOTE}).encode()
+    assert client.post("/api/notes", content=body, headers={"content-type": kind} if kind else {}).status_code == 422
+
+
+def test_huge_bodies_are_refused_even_without_a_length(client):
+    assert client.post("/api/notes", content=b"x" * 100_001).status_code == 413
+    assert client.post("/api/notes", content=(b"x" * 10_000 for _ in range(11))).status_code == 413
+
+
+@pytest.mark.parametrize("body", [
+    '{"text": "a \\ud800"}', '{"text": NaN}', "[" * 1000, "[" * 50_000, "{", '{"text": "a", "written_on": "9999-12-31"}'])
+def test_strange_bodies_get_a_plain_answer_that_repeats_nothing(client, body):
+    reply = client.post("/api/notes", content=body, headers={"content-type": "application/json"})
+    assert reply.status_code in (400, 422)  # 400 when the text is too tangled to parse at all
+    assert reply.json()["detail"] in ("There was an error parsing the body", main.NOT_ACCEPTED)
+
+
+def test_strange_task_changes_are_refused(client):
+    client.post("/api/notes", json={"text": NOTE})
+    for body in ('{"minutes": 1e400}', '{"due": "0001-01-01"}'):
+        assert client.patch("/api/tasks/1", content=body, headers={"content-type": "application/json"}).status_code == 422
+    for number in (0, -1, 2**63, 10**20):
+        assert client.delete(f"/api/notes/{number}").status_code == 422
+        assert client.patch(f"/api/tasks/{number}", json={"done": True}).status_code == 422
+
+
+def test_every_answer_has_the_safety_headers(client):
+    answers = [client.get("/"), client.get("/api/state"), client.get("/nothing-here"), client.post("/api/notes", content=b"{"),
+               client.delete("/api/notes/1", headers={"sec-fetch-site": "cross-site"})]
+    for reply in answers:
+        assert "frame-ancestors 'none'" in reply.headers["content-security-policy"]
+        assert reply.headers["x-content-type-options"] == "nosniff"
+    assert answers[1].headers["cache-control"] == "no-store"
+
+
+@pytest.mark.parametrize("path", ["/docs", "/redoc", "/openapi.json"])
+def test_the_docs_pages_are_off(client, path):
+    assert client.get(path).status_code == 404
+
+
+def test_a_flood_from_the_ai_is_cut_short():
+    flood = {**CV, "due_words": "1st, " * 2400}
+    started = time.monotonic()
+    tasks = checked(*[{**flood, "task": f"Task {i}"} for i in range(2000)], note="1st, " * 2400)
+    assert len(tasks) == 50
+    assert time.monotonic() - started < 5

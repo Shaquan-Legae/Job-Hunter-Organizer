@@ -2,7 +2,7 @@
 
 A short tour of the app, and answers to the questions people are likely to ask. [How it works](how-it-works.md) has the detail.
 
-## Try it in three minutes
+## Try it in five minutes
 
 Set "Date of the note" to 21 December 2026 each time, so the dates match [`samples/expected.json`](../samples/expected.json).
 
@@ -11,7 +11,10 @@ Set "Date of the note" to 21 December 2026 each time, so the dates match [`sampl
 3. Paste the [messy interview notes](../samples/2-messy-interview-notes.txt). Look for "No owner given", and the red question mark beside 05/01/2027.
 4. Change **Time you have** from 2 hours to 30 minutes. Tasks that no longer fit move from Today to Later.
 5. Tick a task off, and its words are crossed out in the note. Then edit one that has a question mark: the mark goes away, because a person has checked it.
-6. Paste the [friendly chat](../samples/4-no-tasks.txt). An empty list is the right answer.
+6. Under **Ask your notes**, type "When is my coding test due?". The answer is the note's own words, marked where they sit.
+7. Choose the other note in the list on the left to go back to it.
+8. Choose **Print or save as PDF** for a checklist of what is still open.
+9. Paste the [friendly chat](../samples/4-no-tasks.txt). An empty list is the right answer.
 
 This is what should happen. The AI can word a task differently each time.
 
@@ -25,6 +28,9 @@ The task stays without one and the page says so. If the note says "soon", the pa
 
 **How do you know the AI didn't invent a task?**
 Every task needs a quote, and code looks for that quote in the note. If it isn't there, the task is flagged.
+
+**Can it make up an answer to a question?**
+Not in its own words. It can only point to words in the notes, and code checks that they are there. It can still point to the wrong words, so the note opens beside the answer.
 
 **Can it still be wrong?**
 Yes. The check proves that the words exist, not that the AI understood them. It can also miss a task. That is why there are samples with known answers, and why every task can be edited.

@@ -15,6 +15,20 @@ You paste: *"Please send me your CV by Friday."* The date of the note is Monday 
 7. **The database** ([`db.py`](../app/db.py)) saves the note and its tasks together. If anything fails, neither is saved.
 8. **The page** asks `GET /api/state` for everything and draws it again. On the way, [`plan.py`](../app/plan.py) ranks the tasks and builds today's plan.
 
+## The journey of one question
+
+You ask: *"When is my coding test due?"*
+
+1. **The page** sends the question to `POST /api/ask`.
+2. **`find_answers()`** in `extract.py` puts your notes and the question in a prompt, newest note first, up to 60,000 characters.
+3. **Gemini** returns up to three places: the number of a note, and the exact words in it.
+4. **The check** looks for those words in that note. If they are in a different note, the AI gave the wrong number and the right note is used. If they are in none, the place is dropped.
+5. **The page** shows the words and marks them in the note. If nothing is left, it says "Your notes don't say."
+
+A task with a failed check is kept and flagged, but an answer with a failed check is dropped. A doubtful task may still be real work. A doubtful answer is only a wrong answer.
+
+The questions and answers are not saved.
+
 ## Who does what
 
 | Job | Done by | Why |
@@ -22,6 +36,7 @@ You paste: *"Please send me your CV by Friday."* The date of the note is Monday 
 | Finding tasks in messy text | AI | Rules can't cope with "salary?? ask Sipho" |
 | Writing the summary | AI | It needs understanding |
 | Estimating minutes and importance | AI, and you can edit both | It is a judgement, not a fact |
+| Finding the words that answer a question | AI | You won't use the same words as the note |
 | Checking that words are in the note | Code | It must be certain |
 | Turning words into dates | Code | Same words, same date, every time |
 | Ranking and planning | Code | It must be explainable |
@@ -114,13 +129,14 @@ A high-importance task moves up one level, but never above work that is due toda
 |---|---|
 | `GET /api/state?minutes=120` | Everything the page shows |
 | `POST /api/notes` | Reads and saves a note |
+| `POST /api/ask` | Finds the words in your notes that answer a question. Saves nothing |
 | `PATCH /api/tasks/{id}` | Ticks off or edits a task |
 | `DELETE /api/notes/{id}`, `DELETE /api/tasks/{id}` | Deletes |
 
 - **One address for the whole page.** After any change the page asks for everything again, so the lists and the plan can't disagree. This would be slow with thousands of tasks, but not with one person's job hunt.
 - **"Me" stays "Me".** If you type "me" or "myself" as the owner, the task stays on your own list.
 - **Editing clears the flags**, because a person has now looked at the task. Ticking it off doesn't.
-- **Status codes** say what went wrong: 409 for a repeated note, 422 for bad input, 502 when Gemini failed.
+- **Status codes** say what went wrong: 409 for a repeated note or a question with no notes to search, 422 for bad input, 502 when Gemini failed.
 - **Password.** If `APP_PASSWORD` is set, every page and address needs it. Online the app refuses to start without one of at least 16 characters, because a forgotten or short password would show your notes to everyone. See [Protection](#protection).
 
 ### `static/`: the page
@@ -128,6 +144,8 @@ A high-importance task moves up one level, but never above work that is due toda
 - **Plain HTML, CSS and JavaScript.** There is one screen, so a framework would add an install and build step without saving much code.
 - **One sheet.** You paste into it, and it comes back as your note with the found words marked. The note is the evidence, so it stays next to the tasks.
 - **Each task appears once.** What fits the time you have is under Today and the rest is under Later, so there is no separate plan to compare with the list.
+- **Saved notes are listed on the left**, newest first, under headings such as Today and Last 7 days. The date is the note's own date. On a small screen the list is behind the **Your notes** button.
+- **Print or save as PDF** opens the browser's print window. A print stylesheet leaves only the open tasks, with their owners, dates and empty boxes.
 - **Two colours with fixed meanings**, like an editor's red and blue pencil. Blue marks the words a task came from. Red means "look at this": something is due now, or the app has a question. Each red note also has a question mark or words, so colour is never the only sign.
 - **Two typefaces with fixed meanings.** Words in the serif face are copied exactly from your note. Everything else is the app talking.
 - **Finding the words again.** `findQuote()` in `app.js` ignores spacing, capitals and curly quotes, the same as the check on the server. `markUp()` then splits the note where a quote starts or ends, so two tasks can share the same words.

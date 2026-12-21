@@ -4,6 +4,8 @@ Job hunting creates a lot of messy text: recruiter emails, job adverts, intervie
 
 Paste any of it here. You get a short summary and a list of action items, with an owner and a due date where the text gives them. All your action items sit in one place, most urgent first, and the app suggests what to do today in the time you have. Your note stays beside the list with the words behind each task marked, so you can check any of them.
 
+Every note is kept in a list on the left, so you can go back to it. You can also ask your notes a question, and print the to-do list or save it as a PDF.
+
 **The main idea:** the AI only finds the words. Ordinary Python code checks those words against your note, works out the dates and decides what matters most. If something is missing or unclear, the app says so. It doesn't guess.
 
 ## How to run it
@@ -40,6 +42,7 @@ python -m pytest
 ```bash
 python try_samples.py
 ```
+
 ## The sample notes
 
 | Sample | What makes it hard |
@@ -66,14 +69,17 @@ The correct answers in [`samples/expected.json`](samples/expected.json) were wri
 | Fixed rules rank the tasks | The page can show the reason, such as "Due tomorrow, important". The AI only suggests whether a task is high importance. |
 | Tasks owned by other people have their own list | You can't do them, so they shouldn't push your own work down. |
 | **Today's plan** (my extra) | A long list doesn't tell you where to start. Say how much time you have. What fits goes under Today, the rest under Later, and you get a warning if something due today doesn't fit. |
+| **Ask your notes** (my extra) | Weeks later you need one detail: what salary did they mention, who said they would phone? The answer is only ever words copied from your notes, marked where they sit. If the notes don't say, the app says that. |
+| Saved notes in a list on the left | People already know this from chat apps. Notes are grouped by date, with the number of tasks still open. |
+| The PDF comes from the browser's own print window | It needs no extra library. Only open tasks are printed, with empty boxes to tick by hand. |
 | SQLite, and a page with no framework | One file for the data and nothing to build. It suits one person on one computer. |
 | Only Gemini | It has a free tier and can return data in a fixed shape. One AI means one set of behaviour to test. |
 
-[How it works](docs/how-it-works.md) explains every part in detail. The [walkthrough](docs/walkthrough.md) is a three-minute tour with common questions.
+[How it works](docs/how-it-works.md) explains every part in detail. The [walkthrough](docs/walkthrough.md) is a five-minute tour with common questions.
 
 ## How I used AI
 
-- **In the app:** Gemini reads the note and returns the title, summary and tasks.
+- **In the app:** Gemini reads the note and returns the title, summary and tasks. When you ask a question, it finds the words that answer it.
 - **To build it:** I used Claude as my AI assistant for planning, coding, testing and writing the documents. I set the direction: I asked for the design decisions before anything was built, chose Gemini, removed a second, local AI model from the plan to keep it simple, and picked the page design from three options.
 - **Checking its work:** automated tests, correct answers written before running the samples, a check of the finished page in a real browser, and several reviews by separate AI agents that were asked to break it, including one for security. They found real bugs that the tests had missed, such as "end of day Friday" being read as today. Some of the first fixes were wrong too, so the date rules were rewritten to find every date in a phrase and ask when there is more than one.
 
@@ -85,6 +91,9 @@ The fix was to also read the words just before the quote in the same sentence. T
 
 ## What doesn't work yet
 
+- A question searches your newest 60,000 characters of notes and shows at most three places. The page says so if older notes were left out. It finds words and doesn't add things up, so "how many interviews do I have?" won't work well.
+- Each question sends your saved notes to Gemini again.
+- On a free Render site, saved notes are erased when the site sleeps or restarts. On your own computer they stay.
 - It reads one note at a time. If two notes mention the same task, you get it twice.
 - Gemini's free tier is sometimes overloaded or reaches its limit. During testing this happened on several notes. The app tries again when Gemini is overloaded, then shows a message and keeps your text.
 - Vague dates ("next week", "mid January") get no date. The app shows the words so you can set one.

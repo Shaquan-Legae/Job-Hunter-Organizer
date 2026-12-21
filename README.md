@@ -38,15 +38,6 @@ python -m pytest
 ```bash
 python try_samples.py
 ```
-
-## Put it online (Render)
-
-1. In Render, choose **New > Web Service** and connect your copy of this repo.
-2. Set the language to Python 3, the build command to `pip install -r requirements.txt`, and the start command to `uvicorn app.main:app --host 0.0.0.0 --port $PORT`.
-3. Add these environment variables: `GEMINI_API_KEY`, `APP_PASSWORD` (a long password you choose) and `PYTHON_VERSION` set to `3.12.11`.
-
-The browser asks for the password; any user name works. The app won't start online without one. On Render's free plan the notes are erased whenever the service sleeps or restarts. To keep them, use a paid plan with a disk at `/var/data` and set `DB_PATH` to `/var/data/organiser.db`.
-
 ## The sample notes
 
 | Sample | What makes it hard |

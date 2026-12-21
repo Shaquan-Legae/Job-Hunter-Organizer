@@ -72,6 +72,27 @@ def test_repeated_and_empty_tasks_are_dropped():
     assert len(checked(CV, CV, {**CV, "task": " "})) == 1
 
 
+def test_same_task_quoted_twice_is_kept_once():
+    assert len(checked(CV, {**CV, "quote": "Please send me your CV by Friday."}, {**CV, "due_words": "Friday"})) == 1
+
+
+def test_deadline_must_be_whole_words():
+    task = checked({**CV, "due_words": "8 January 2027"}, note=NOTE + " Closes 18 January 2027.")[0]
+    assert task["due"] is None and "8 January 2027" in task["flags"]
+
+
+def test_same_task_name_with_another_deadline_is_kept():
+    note = "Karoo: apply by 8 January. BlueGum: apply by 12 January."
+    tasks = checked({**CV, "task": "Apply", "quote": "apply by 8 January", "due_words": "by 8 January"},
+                    {**CV, "task": "Apply", "quote": "apply by 12 January", "due_words": "by 12 January"}, note=note)
+    assert [t["due"] for t in tasks] == ["2027-01-08", "2027-01-12"]
+
+
+def test_deadline_that_is_not_a_real_date_is_flagged():
+    task = checked({**CV, "due_words": "31 November"}, note=NOTE + " Due 31 November.")[0]
+    assert task["due"] is None and "31 November" in task["flags"]
+
+
 # --- ranking and planning
 
 def task(id, due=None, importance="normal", minutes=30):
@@ -95,6 +116,11 @@ def test_plan_fits_the_time_and_warns_about_urgent_work():
     ranked = rank([task(1, "2026-12-21", minutes=90), task(2, "2026-12-21", minutes=60), task(3, minutes=30)],
                   date(2026, 12, 21))
     assert day_plan(ranked, 100) == {"tasks": [1], "minutes_used": 90, "urgent_left_out": [2]}
+
+
+def test_important_work_due_later_is_not_called_urgent():
+    ranked = rank([task(1, "2026-12-24", "high", 240)], date(2026, 12, 21))
+    assert day_plan(ranked, 120)["urgent_left_out"] == []
 
 
 # --- the web layer
@@ -143,6 +169,13 @@ def test_tick_off_edit_and_clear_a_date(client):
     assert (changed["due"], changed["owner"]) == (None, None)
     client.patch(url, json={"done": True})
     assert [t["task"] for t in client.get("/api/state").json()["done"]] == ["Send CV"]
+
+
+@pytest.mark.parametrize("owner", ["me", "ME", "myself"])
+def test_typing_me_keeps_the_task_on_my_list(client, owner):
+    client.post("/api/notes", json={"text": NOTE})
+    client.patch("/api/tasks/1", json={"owner": owner})
+    assert client.get("/api/state").json()["mine"][0]["owner"] == "Me"
 
 
 @pytest.mark.parametrize("change", [{}, {"task": None}, {"task": " "}, {"minutes": 0}, {"due": "soon"}, {"id": 9}])

@@ -19,6 +19,7 @@ def rank(tasks: list[dict], today: date) -> list[dict]:
             why += ", important"
             level -= level > 1  # one step up, but never above work that is due today
         task["level"], task["why"] = level, why
+        task["urgent"] = days is not None and days <= 0
     return sorted(tasks, key=lambda t: (t["level"], t["due"] or "9999", t["importance"] != "high", t["id"]))
 
 
@@ -29,5 +30,5 @@ def day_plan(ranked: list[dict], minutes: int) -> dict:
         if task["minutes"] <= left:
             picked.append(task["id"])
             left -= task["minutes"]
-    missed = [t["id"] for t in ranked if t["level"] <= 1 and t["id"] not in picked]
+    missed = [t["id"] for t in ranked if t["urgent"] and t["id"] not in picked]
     return {"tasks": picked, "minutes_used": minutes - left, "urgent_left_out": missed}

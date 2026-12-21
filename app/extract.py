@@ -9,6 +9,8 @@ from pydantic import BaseModel, ValidationError
 from . import ai
 from .dates import resolve
 
+ME = ("me", "myself", "i", "you")
+
 
 class RawTask(BaseModel):
     """What the AI must return for each task. Every field is a string or number, never null."""
@@ -68,12 +70,11 @@ def read_note(text: str, written_on: date) -> dict:
 
 def check(raw: RawNote, text: str, written_on: date) -> dict:
     """Keep only what the note supports. Anything doubtful gets a flag for the person to look at."""
-    note, tasks, seen = _plain(text), [], set()
+    note, tasks = _plain(text), []
     for item in raw.tasks:
         name = item.task.strip()
-        if not name or _plain(name) in seen:
+        if not name:
             continue
-        seen.add(_plain(name))
         flags = []
 
         quote = item.quote.strip()
@@ -82,31 +83,42 @@ def check(raw: RawNote, text: str, written_on: date) -> dict:
             flags.append("Not found word for word in your note. Check it's real.")
 
         owner = item.owner.strip() or None
-        if owner and owner.lower() in ("me", "i", "you"):
+        if owner and owner.lower() in ME:
             owner = "Me"
             named = re.search(r"\b(i|me|my|you|your|we|our|us)\b", _plain(quote or text))
             if not named and not (quote and re.search(r"\b(i|you|we)\b", _lead_in(text, quote))):
                 owner = None
-        elif owner and not re.search(rf"\b{re.escape(_plain(owner))}\b", note):
+        elif owner and not _has_words(note, owner):
             owner = None
             flags.append(f"The AI suggested {item.owner.strip()}, who isn't in your note.")
 
         due, due_words = None, item.due_words.strip()
-        if due_words and _plain(due_words) not in note:
+        if due_words and not _has_words(note, due_words):
             flags.append(f"The AI gave a deadline that isn't in your note: “{due_words}”.")
             due_words = ""
         if due_words:
             due, sure = resolve(due_words, written_on)
-            if due and not sure:
-                flags.append(f"“{due_words}” can mean more than one date. Check it.")
+            if not sure:
+                flags.append(f"“{due_words}” can mean more than one date. Check it." if due else
+                             f"“{due_words}” couldn't be turned into a date. Set one if you know it.")
 
+        due = due.isoformat() if due else None
+        # The same task again. Two "Apply" tasks with other dates or from other sentences are both real.
+        if any(_plain(t["task"]) == _plain(name) and t["due"] == due
+               and (_plain(quote) in _plain(t["quote"]) or _plain(t["quote"]) in _plain(quote)) for t in tasks):
+            continue
         tasks.append({
-            "task": name, "owner": owner, "due": due.isoformat() if due else None,
+            "task": name, "owner": owner, "due": due,
             "due_words": due_words, "quote": quote, "minutes": min(max(item.minutes, 5), 480),
             "importance": item.importance, "flags": json.dumps(flags),
         })
     return {"title": raw.title.strip() or "Untitled note", "company": raw.company.strip(),
             "summary": raw.summary.strip(), "tasks": tasks}
+
+
+def _has_words(note: str, words: str) -> bool:
+    """Whole words only: "8 January" is not in "18 January"."""
+    return re.search(rf"(?<!\w){re.escape(_plain(words))}(?!\w)", note) is not None
 
 
 def _lead_in(text: str, quote: str) -> str:

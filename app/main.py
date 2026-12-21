@@ -13,7 +13,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, StringConstraints
 
 from . import ai, db
-from .extract import read_note
+from .extract import ME, read_note
 from .plan import day_plan, rank
 
 app = FastAPI(title="Job-hunt organiser")
@@ -94,7 +94,8 @@ def change_task(task_id: int, change: TaskChange) -> dict:
     if not changes or any(changes.get(k, "") is None for k in ("task", "minutes", "importance", "done")):
         raise HTTPException(422, "Nothing valid to change.")
     if "owner" in changes:
-        changes["owner"] = changes["owner"] or None
+        owner = changes["owner"] or None
+        changes["owner"] = "Me" if owner and owner.lower() in ME else owner  # "me" must stay on my own list
     if set(changes) != {"done"}:
         changes["flags"] = "[]"  # a person has now looked at it
     with db.connect() as conn:

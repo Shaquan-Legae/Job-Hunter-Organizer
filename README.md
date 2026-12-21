@@ -31,6 +31,10 @@ Open <http://localhost:8000>, then paste a file from [`samples/`](samples/) and 
 
 Your notes are saved in `data/organiser.db` on your computer. The key is read from the environment and is never saved or sent to the page.
 
+## Login Details
+Username : your-choice
+Password: jobhunterorganizer@#
+
 **Run the tests** (no key needed; the AI is replaced by fixed answers):
 
 ```bash

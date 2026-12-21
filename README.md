@@ -75,7 +75,7 @@ The correct answers in [`samples/expected.json`](samples/expected.json) were wri
 | SQLite, and a page with no framework | One file for the data and nothing to build. It suits one person on one computer. |
 | Only Gemini | It has a free tier and can return data in a fixed shape. One AI means one set of behaviour to test. |
 
-[How it works](docs/how-it-works.md) explains every part in detail.
+[How it works](docs/how-it-works.md) explains every part in detail. The [walkthrough](docs/walkthrough.md) is a three-minute tour with common questions.
 
 ## How I used AI
 

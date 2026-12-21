@@ -1,0 +1,11 @@
+BlueGum Logistics - intvw 2 w/ Sipho + Anele (tech lead)
+
+- went ok, stumbled on SQL joins!!
+- stack = python / fastapi / postgres, 6 devs
+- take home task!! build small api, due 05/01/2027
+- Anele sending me the brief tmrw
+- salary?? ask Sipho
+- already sent id copy
+- practise joins + indexes b4 next round
+- thank you email to both -> tonight
+- next round maybe mid Jan, no date yet

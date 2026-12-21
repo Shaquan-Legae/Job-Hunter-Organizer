@@ -20,7 +20,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, StringConstraints
 
 from . import ai, db
-from .extract import ME, read_note
+from .extract import ME, find_answers, read_note
 from .plan import day_plan, rank
 
 ONLINE = os.getenv("RENDER_EXTERNAL_HOSTNAME")  # Render sets this to the site's address
@@ -123,6 +123,10 @@ class NewNote(BaseModel):
     written_on: Day | None = None
 
 
+class Question(BaseModel):
+    question: Text
+
+
 class TaskChange(BaseModel):
     task: Text | None = None
     owner: Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)] | None = None
@@ -165,6 +169,18 @@ def create_note(note: NewNote) -> dict:
     except sqlite3.IntegrityError:  # the same note was sent twice at the same moment
         raise HTTPException(409, "You've already added this note.")
     return {"id": note_id, "title": result["title"], "summary": result["summary"], "tasks": len(result["tasks"])}
+
+
+@app.post("/api/ask")
+def ask(question: Question) -> dict:
+    with db.connect() as conn:
+        notes = db.all_notes(conn)
+    if not notes:
+        raise HTTPException(409, "Add a note first. There is nothing to search yet.")
+    try:
+        return find_answers(question.question, notes)
+    except ai.AIError as error:
+        raise HTTPException(502, str(error))
 
 
 @app.patch("/api/tasks/{task_id}")

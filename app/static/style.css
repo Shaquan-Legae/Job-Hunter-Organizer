@@ -134,7 +134,7 @@ h2:focus { outline: none; } /* focused by script only, so screen readers know wh
 #work section > .hint, #plan > .hint { padding-block: .5rem; }
 .task {
   display: grid;
-  grid-template: "tick name due edit" "tick from due edit" "tick rest rest rest" / 2.75rem minmax(0, 1fr) auto auto;
+  grid-template: "tick name due edit" "tick from due edit" "tick rest rest rest" / 2.75rem minmax(0, 1fr) fit-content(40%) auto;
   margin-inline: -.75rem;
   padding: .5rem .75rem;
   border-radius: .25rem;
@@ -228,3 +228,9 @@ dialog::backdrop { background: rgb(15 22 40 / .45); overflow: hidden; overscroll
 #edit-error:not(:empty) { margin-block-start: 1rem; font-weight: 500; }
 .buttons { display: flex; flex-wrap: wrap; justify-content: end; gap: .75rem; margin-block-start: 1.5rem; }
 #edit-delete { margin-inline-end: auto; }
+
+/* High-contrast mode drops backgrounds, so shapes need lines */
+@media (forced-colors: active) {
+  button, dialog { border: 1px solid; }
+  .task.open { outline: 1px solid Highlight; }
+}

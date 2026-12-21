@@ -4,7 +4,7 @@ const day = new Intl.DateTimeFormat('en-ZA', {
   weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC',
 });
 const showDate = iso => day.format(new Date(iso)); // a bare date is read as UTC, so it is shown as UTC
-let editing; // the task that is open in the edit dialog
+let editing; // a copy of the task in the edit dialog, new each time it opens
 let state; // the server's last answer
 let shown; // the id of the note on the sheet
 let open; // the id of the task whose words are filled in
@@ -44,15 +44,22 @@ async function api(path, method = 'GET', body) {
     : 'Something went wrong in the organiser. Try again.');
 }
 
-async function refresh() {
-  const next = await api(`/api/state?minutes=${$('minutes').value}`);
+let asked = 0; // numbers the requests, so a slow old answer can't replace a newer one
+let drawn = 0;
+async function refresh(quiet) {
+  const turn = ++asked;
+  const minutes = $('minutes').value;
+  const next = { ...await api(`/api/state?minutes=${minutes}`), minutes };
+  if (turn < drawn) return;
+  drawn = turn;
+  if (quiet && JSON.stringify(next) === JSON.stringify(state)) return; // keeps focus and selected text
   const focused = document.activeElement?.id; // read after the wait, so typing elsewhere meanwhile isn't interrupted
   state = next;
   $('today').textContent = showDate(state.today);
   $('written_on').defaultValue = state.today; // changes the field only if the person hasn't
-  drawWork();
   if (!state.notes.some(note => note.id === shown)) shown = everyTask()[0]?.note_id ?? state.notes[0]?.id;
   if (!everyTask().some(task => task.id === open)) open = everyTask().find(task => task.note_id === shown)?.id;
+  drawWork();
   drawSheet();
   document.querySelector('main').hidden = false;
   if (focused) $(focused)?.focus({ preventScroll: true }); // drawing again removes the focused control
@@ -71,7 +78,7 @@ function drawWork() {
       `Due now, but it doesn’t fit in this time: ${missed.join('; ')}.`),
     ...plan.tasks.map(id => drawTask(byId.get(id))),
     el('p', { className: 'hint' }, plan.tasks.length
-      ? `About ${plan.minutes_used} of ${$('minutes').value} minutes planned. Times are estimates.`
+      ? `About ${plan.minutes_used} of ${state.minutes} minutes planned. Times are estimates.`
       : mine.length ? 'No task fits in this time.' : 'Nothing left for you to do.'),
   ].filter(Boolean));
   drawTasks('later', mine.filter(task => !plan.tasks.includes(task.id)));
@@ -95,9 +102,10 @@ function drawTask(task) {
       throw error;
     }
     await refresh();
-    const name = task.task.length > 60 ? `${task.task.slice(0, 60)}…` : task.task;
+    const name = task.task.length > 60 ? `${[...task.task].slice(0, 60).join('')}…` : task.task;
     say(`${name}: ${done ? 'done' : 'back on your list'}.`);
-    $('plan-title').focus({ preventScroll: true }); // the task has moved to another list
+    // The task has moved to another list. If the person has moved on too, leave them where they are.
+    if (['', box.id].includes(document.activeElement.id)) $('plan-title').focus({ preventScroll: true });
   }));
   const edit = el('button', { type: 'button', id: `edit-${task.id}`, className: 'edit' }, 'Edit');
   edit.setAttribute('aria-label', `Edit ${task.task}`);
@@ -155,13 +163,13 @@ function drawSheet() {
 
 // Splits the note where a quote starts or ends, and marks each piece that belongs to a task.
 function markUp(text, tasks) {
-  const found = tasks.map(task => ({ task, at: findQuote(text, task.quote) })).filter(({ at }) => at);
+  const found = tasks.map(task => ({ task, at: findQuote(text, task, tasks) })).filter(({ at }) => at);
   const cuts = [...new Set([0, text.length, ...found.flatMap(({ at }) => at)])].sort((a, b) => a - b);
   return cuts.slice(1).map((end, i) => {
     const piece = text.slice(cuts[i], end);
     const here = found.filter(({ at }) => at[0] < end && at[1] > cuts[i]).map(({ task }) => task);
     if (!here.length) return piece;
-    const target = here.find(task => task.id === open) ?? here[0];
+    const target = here.toSorted((a, b) => a.quote.length - b.quote.length)[0]; // the most exact one
     const link = el('a', { href: `#done-${target.id}`, title: target.task }, piece);
     link.addEventListener('click', event => {
       event.preventDefault();
@@ -169,7 +177,7 @@ function markUp(text, tasks) {
       $(`done-${target.id}`).focus();
     });
     return el('mark', { className: [
-      target.id === open && 'open',
+      here.some(task => task.id === open) && 'open',
       here.every(task => task.done) && 'done',
       found.some(({ task, at }) => at[1] === end && task.flags.length) && 'asked',
     ].filter(Boolean).join(' ') }, link);
@@ -177,17 +185,20 @@ function markUp(text, tasks) {
 }
 
 // The server ignores spacing, capitals and curly quotes when it checks a quote, so this does too.
-function findQuote(text, quote) {
+// When tasks share the same words, the first task gets the first place they appear, and so on.
+function findQuote(text, { id, quote }, tasks) {
   if (!quote) return null;
   const pattern = quote.trim().split(/\s+/).map(word => word
     .replace(/[\\^$.*+?()[\]{}|]/g, '\\$&')
     .replace(/['‘’]/g, "['‘’]").replace(/["“”]/g, '["“”]').replace(/[-–—]/g, '[-–—]')).join('\\s+');
-  const match = new RegExp(pattern, 'i').exec(text);
-  return match && [match.index, match.index + match[0].length];
+  const all = [...text.matchAll(new RegExp(pattern, 'gi'))].map(hit => [hit.index, hit.index + hit[0].length]);
+  const whole = all.filter(([start, end]) => !/\w/.test(text[start - 1] ?? '') && !/\w/.test(text[end] ?? '')); // not "call Sam" in "recall Sam"
+  const places = whole.length ? whole : all;
+  return places[tasks.filter(task => task.quote === quote && task.id < id).length] ?? places[0];
 }
 
 function openEdit(task) {
-  editing = task;
+  editing = { ...task };
   const { elements } = $('edit-form');
   for (const name of ['task', 'owner', 'due', 'minutes', 'importance']) elements[name].value = task[name] ?? '';
   $('error').textContent = $('edit-error').textContent = '';
@@ -205,12 +216,13 @@ function confirmDelete(title, text) {
 
 // Runs one action and shows its error, if any: in the edit dialog while that is open, otherwise on the page.
 async function run(action, place = $('error')) {
+  const task = editing;
   $('status').textContent = place.textContent = '';
   if (!$('edit').open) $('error').textContent = ''; // an error behind the dialog hasn't been read yet
   try {
     await action();
   } catch (error) {
-    if (!$('edit').open) place = $('error');
+    if (!$('edit').open || editing !== task) place = $('error'); // never in another task's dialog
     place.textContent = error.message;
   }
 }
@@ -230,7 +242,7 @@ $('note-form').addEventListener('submit', async event => {
     $('sheet').classList.toggle('fresh', watching);
     await refresh();
     say(note.tasks
-      ? `${note.title}: ${note.tasks} task${note.tasks === 1 ? '' : 's'} found and marked in the note.`
+      ? `${note.title}: ${note.tasks} task${note.tasks === 1 ? '' : 's'} found.`
       : `${note.title}: saved. There was nothing to do in this note.`);
     if (watching) $('note-title').focus();
   });
@@ -271,10 +283,11 @@ $('note-delete').addEventListener('click', async () => {
 $('edit-form').addEventListener('submit', event => {
   event.preventDefault();
   const values = Object.fromEntries(new FormData(event.target));
+  const task = editing; // the dialog may show another task by the time this is saved
   run(async () => {
-    await api(`/api/tasks/${editing.id}`, 'PATCH',
+    await api(`/api/tasks/${task.id}`, 'PATCH',
       { ...values, due: values.due || null, minutes: Number(values.minutes) });
-    $('edit').close();
+    if (editing === task) $('edit').close();
     await refresh();
   }, $('edit-error'));
 });
@@ -282,17 +295,22 @@ $('edit-form').addEventListener('submit', event => {
 $('edit').addEventListener('close', () => $(`edit-${editing.id}`)?.focus({ preventScroll: true }));
 $('edit-cancel').addEventListener('click', () => $('edit').close());
 $('edit-delete').addEventListener('click', async () => {
-  if (!await confirmDelete('Delete this task?', `“${editing.task}” will be deleted. You can’t undo this.`)) return;
+  const task = editing;
+  if (!await confirmDelete('Delete this task?', `“${task.task}” will be deleted. You can’t undo this.`)) return;
   run(async () => {
-    await api(`/api/tasks/${editing.id}`, 'DELETE');
-    $('edit').close();
+    await api(`/api/tasks/${task.id}`, 'DELETE');
+    if (editing === task) $('edit').close();
     await refresh();
-    $('plan-title').focus();
+    if (!$('edit').open) $('plan-title').focus();
   }, $('edit-error'));
 });
 
 $('sheet').addEventListener('animationend', () => $('sheet').classList.remove('fresh')); // the marks are drawn once
-$('minutes').addEventListener('change', () => run(refresh));
+$('minutes').addEventListener('change', () => run(() => refresh()));
 // A page left open overnight would otherwise keep yesterday's date and order.
-document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh().catch(() => {}); });
-run(refresh);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  if (state) refresh(true).catch(() => {});
+  else run(() => refresh()); // the first load failed, so this clears its error
+});
+run(() => refresh());

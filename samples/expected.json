@@ -13,7 +13,9 @@
         {
           "about": [
             "coding test",
-            "online test"
+            "online test",
+            "coding",
+            "assessment"
           ],
           "owner": "Me",
           "due": "2027-01-08"
@@ -40,7 +42,8 @@
           "about": [
             "take home",
             "take-home",
-            "small api"
+            "small api",
+            "api"
           ],
           "due": "2027-01-05"
         },
@@ -52,7 +55,8 @@
         },
         {
           "about": [
-            "salary"
+            "salary",
+            "pay"
           ],
           "due": null
         },
@@ -71,7 +75,10 @@
         }
       ],
       "never": [
-        "id copy"
+        "id copy",
+        "copy of id",
+        "copy of your id",
+        "copy of my id"
       ]
     },
     "3-voice-note": {
@@ -79,7 +86,9 @@
         {
           "about": [
             "certified",
-            "copy of"
+            "copy of",
+            "certif",
+            "police"
           ],
           "owner": "Me",
           "due": "2026-12-22"
@@ -115,14 +124,17 @@
         {
           "about": [
             "apply",
-            "cv"
+            "cv",
+            "application",
+            "submit"
           ],
           "due": "2027-01-14"
         }
       ],
       "never": [
         "r500",
-        "pay"
+        "pay",
+        "smith"
       ]
     }
   }

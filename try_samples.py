@@ -5,11 +5,12 @@
 Writes what the AI returned to samples/results.md, right or wrong.
 """
 import json
+import re
 import time
 from datetime import date
 from pathlib import Path
 
-from app.ai import MODEL
+from app.ai import MODEL, AIError
 from app.extract import read_note
 
 FOLDER = Path(__file__).parent / "samples"
@@ -22,14 +23,17 @@ def problems(result: dict, expected: dict) -> list[str]:
         if not match:
             found.append(f"Missed the task about “{want['about'][0]}”.")
             continue
-        for field in ("owner", "due"):
-            if field in want and all(t[field] != want[field] for t in match):
-                found.append(f"“{match[0]['task']}”: {field} is {match[0][field]}, should be {want[field]}.")
+        fields = [f for f in ("owner", "due") if f in want]
+        if not any(all(t[f] == want[f] for f in fields) for t in match):  # one task must have it all right
+            found.append(f"“{match[0]['task']}”: " + ", ".join(
+                f"{f} is {match[0][f]}, should be {want[f]}" for f in fields if match[0][f] != want[f]) + ".")
+        elif "due" in want and any(t["due"] not in (None, want["due"]) for t in match):
+            found.append(f"“{match[0]['task']}” also has a wrong date.")
         if "not_owner" in want and any(t["owner"] == want["not_owner"] for t in match):
             found.append(f"“{match[0]['task']}”: owner should not be {want['not_owner']}.")
     for word in expected.get("never", []):
-        found += [f"“{t['task']}” should not be a task." for t in tasks if word in t["task"].lower().split() or
-                  (" " in word and word in t["task"].lower())]
+        found += [f"“{t['task']}” should not be a task." for t in tasks
+                  if re.search(rf"\b{word}", f"{t['task']} {t['quote']}".lower())]
     if len(tasks) > expected.get("at_most", 99):
         found.append(f"Found {len(tasks)} tasks, should be at most {expected['at_most']}.")
     return found
@@ -40,7 +44,12 @@ def main():
     lines, passed = [], 0
     for name, want in expected["samples"].items():
         start = time.time()
-        result = read_note((FOLDER / f"{name}.txt").read_text(), date.fromisoformat(expected["written_on"]))
+        try:
+            result = read_note((FOLDER / f"{name}.txt").read_text(), date.fromisoformat(expected["written_on"]))
+        except AIError as error:  # keep the results of the other samples
+            print(f"FAIL  {name}  {error}")
+            lines += [f"## {name}: not read", "", str(error), ""]
+            continue
         wrong = problems(result, want)
         passed += not wrong
         print(f"{'PASS' if not wrong else 'FAIL'}  {name}  ({time.time() - start:.0f}s)")

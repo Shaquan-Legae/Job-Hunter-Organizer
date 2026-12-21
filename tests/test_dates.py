@@ -38,7 +38,7 @@ SURE = {
     "15. Jan 27": "2027-01-15", "15 th January 2027": "2027-01-15", "9 th of November 27": "2027-11-09", "15–01–2027": "2027-01-15", "18 / 01 / 2027": "2027-01-18",
     "2027.01.15": "2027-01-15", "Friday 14.30": "2026-12-25",
     "2nd or 3rd year students, closes tomorrow": "2026-12-22", "You may send your CV until tomorrow": "2026-12-22",
-    "15 May": "2027-05-15", "by midnight": "2026-12-21", "8 January midnight": "2027-01-08",
+    "15 May": "2027-05-15", "23rd, May": "2027-05-23", "by midnight": "2026-12-21", "8 January midnight": "2027-01-08",
 }
 UNSURE = {
     "next Friday": "2027-01-01",            # this week's Friday, or next week's?

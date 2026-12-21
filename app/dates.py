@@ -50,7 +50,7 @@ TIDY = [(re.compile(pattern), plain) for pattern, plain in (
     (r"\b(?:within |in )?(\w+) (day|week)s? from (?:today|now)\b", r"in \1 \2s"),
     (rf"\b({'|'.join(ORDINALS)})(?=,? (?:of )?{MONTH})", lambda m: f"{ORDINALS.index(m[1]) + 1}th"),
     # "You may apply": only a month next to a number or after by, in, of, end, mid, early, late.
-    (r"(?<!\d )(?<!\d[a-z][a-z] )(?<!by )(?<!in )(?<!of )(?<!end )(?<!mid )(?<!mid-)(?<!early )(?<!late )\bmay\b(?! \d)",
+    (r"(?<!\d )(?<!\d[a-z][a-z] )(?<!\d[a-z][a-z], )(?<!by )(?<!in )(?<!of )(?<!end )(?<!mid )(?<!mid-)(?<!early )(?<!late )\bmay\b(?! \d)",
      "might"),
     (r" +", " "),
 )]

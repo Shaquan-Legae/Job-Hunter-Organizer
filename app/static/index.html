@@ -6,6 +6,7 @@
   <meta name="color-scheme" content="light dark">
   <title>Job-hunt organiser</title>
   <link rel="icon" href="favicon.svg">
+  <link rel="preload" href="fonts/schibsted-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
   <script type="module" src="app.js"></script>
 </head>
@@ -13,43 +14,37 @@
   <header>
     <h1>Job-hunt organiser</h1>
     <p id="today"></p>
+    <button type="button" id="new-note" class="primary" hidden>Add a note</button>
   </header>
 
-  <main>
-    <section id="add" aria-labelledby="add-title">
-      <h2 id="add-title">Add a note</h2>
-      <form id="note-form">
-        <label for="text">Paste an email, job advert or your own notes</label>
-        <textarea id="text" name="text" required aria-describedby="text-hint"></textarea>
-        <p id="text-hint" class="hint">The text is sent to Google Gemini. On its free tier, Google may use it to improve its products, so leave out ID numbers and passwords.</p>
-        <label for="written_on">Date of the note</label>
-        <input id="written_on" name="written_on" type="date" required aria-describedby="date-hint">
-        <p id="date-hint" class="hint">“Tomorrow” and “by Friday” are counted from this day.</p>
-        <button class="primary">Find the tasks</button>
-        <div id="reading" hidden>
-          <label for="reading-bar">Reading your note. This can take up to a minute.</label>
-          <progress id="reading-bar"></progress>
-        </div>
-      </form>
-    </section>
-
+  <main hidden>
     <div id="work">
-      <section aria-labelledby="plan-title">
-        <h2 id="plan-title">Today’s plan</h2>
-        <label for="minutes">Time you have today</label>
-        <select id="minutes">
-          <option value="30">30 minutes</option>
-          <option value="60">1 hour</option>
-          <option value="120" selected>2 hours</option>
-          <option value="240">4 hours</option>
-          <option value="480">8 hours</option>
-        </select>
+      <section id="intro">
+        <h2>Paste a note and get your next steps</h2>
+        <p>Use a recruiter’s email, a job advert or your own interview notes. You get a short summary and a list of tasks, most urgent first.</p>
+        <p>Each task is marked in the note it came from, so you can check it. For example:</p>
+        <p class="example">It was good to meet you. Please <mark>send me your CV by Friday</mark>, and shout if you have questions.</p>
+        <p>That becomes “Send your CV”, due Friday.</p>
+      </section>
+
+      <section id="plan-section" class="mine" aria-labelledby="plan-title">
+        <div class="bar">
+          <h2 id="plan-title" tabindex="-1">Today</h2>
+          <label for="minutes">Time you have</label>
+          <select id="minutes">
+            <option value="30">30 minutes</option>
+            <option value="60">1 hour</option>
+            <option value="120" selected>2 hours</option>
+            <option value="240">4 hours</option>
+            <option value="480">8 hours</option>
+          </select>
+        </div>
         <div id="plan"></div>
       </section>
 
-      <section aria-labelledby="mine-title">
-        <h2 id="mine-title" tabindex="-1">My tasks</h2>
-        <div id="mine"></div>
+      <section class="mine" aria-labelledby="later-title">
+        <h2 id="later-title">Later</h2>
+        <div id="later"></div>
       </section>
 
       <section aria-labelledby="waiting-title">
@@ -63,10 +58,44 @@
       </section>
     </div>
 
-    <section id="notes-section" aria-labelledby="notes-title">
-      <h2 id="notes-title" tabindex="-1">Notes</h2>
-      <div id="notes"></div>
-    </section>
+    <!-- One sheet: you paste into it, and it comes back with the found words marked. -->
+    <div id="sheet">
+      <form id="note-form" aria-label="Add a note">
+        <div class="bar">
+          <h2>Add a note</h2>
+          <button type="button" id="back">Back to your notes</button>
+        </div>
+        <label for="text">Paste an email, job advert or your own notes</label>
+        <textarea id="text" name="text" required aria-describedby="text-hint"></textarea>
+        <p id="text-hint" class="hint">The text is sent to Google Gemini. On its free tier, Google may use it to improve its products, so leave out ID numbers and passwords.</p>
+        <div class="submit">
+          <div>
+            <label for="written_on">Date of the note</label>
+            <input id="written_on" name="written_on" type="date" required aria-describedby="date-hint">
+          </div>
+          <button class="primary">Find the tasks</button>
+        </div>
+        <p id="date-hint" class="hint">“Tomorrow” and “by Friday” are counted from this day.</p>
+        <div role="status">
+          <div id="reading" hidden>
+            <label for="reading-bar">Reading your note. This can take up to a minute.</label>
+            <progress id="reading-bar"></progress>
+          </div>
+        </div>
+      </form>
+
+      <section id="note" aria-labelledby="note-title">
+        <div class="bar">
+          <label for="note-pick">Note</label>
+          <select id="note-pick"></select>
+          <button type="button" id="note-delete" class="danger">Delete note</button>
+        </div>
+        <h2 id="note-title" tabindex="-1"></h2>
+        <p id="note-from" class="hint"></p>
+        <p id="note-summary"></p>
+        <p id="note-text"></p>
+      </section>
+    </div>
   </main>
 
   <div id="messages">
@@ -75,7 +104,7 @@
   </div>
 
   <dialog id="edit" aria-labelledby="edit-title">
-    <h1 id="edit-title">Edit task</h1>
+    <h2 id="edit-title">Edit task</h2>
     <form id="edit-form" method="dialog">
       <label for="e-task">Task</label>
       <input id="e-task" name="task" required maxlength="200" autofocus>
@@ -84,13 +113,19 @@
       <p id="owner-hint" class="hint">“Me”, or the person you are waiting on. Leave empty if you don’t know.</p>
       <label for="e-due">Due date</label>
       <input id="e-due" name="due" type="date">
-      <label for="e-minutes">Minutes needed</label>
-      <input id="e-minutes" name="minutes" type="number" min="5" max="480" required>
-      <label for="e-importance">Importance</label>
-      <select id="e-importance" name="importance">
-        <option value="normal">Normal</option>
-        <option value="high">High</option>
-      </select>
+      <div class="pair">
+        <div>
+          <label for="e-minutes">Minutes needed</label>
+          <input id="e-minutes" name="minutes" type="number" min="5" max="480" required>
+        </div>
+        <div>
+          <label for="e-importance">Importance</label>
+          <select id="e-importance" name="importance">
+            <option value="normal">Normal</option>
+            <option value="high">High</option>
+          </select>
+        </div>
+      </div>
       <p id="edit-error" role="alert"></p>
       <div class="buttons">
         <button type="button" id="edit-delete" class="danger">Delete task</button>
@@ -101,7 +136,7 @@
   </dialog>
 
   <dialog id="confirm" aria-labelledby="confirm-title" aria-describedby="confirm-text">
-    <h1 id="confirm-title"></h1>
+    <h2 id="confirm-title"></h2>
     <p id="confirm-text"></p>
     <form method="dialog" class="buttons">
       <button value="delete" class="danger">Delete</button>

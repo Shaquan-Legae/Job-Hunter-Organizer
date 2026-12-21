@@ -1,124 +1,230 @@
+/* An editor's red and blue pencil. Blue marks the words a task came from. Red means "look at this".
+   Anything in the serif is word for word from your note. */
+@font-face {
+  font-family: "Schibsted Grotesk"; font-weight: 400 600; font-display: swap;
+  src: url("fonts/schibsted-grotesk-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Schibsted Grotesk"; font-weight: 400 600; font-display: swap;
+  src: url("fonts/schibsted-grotesk-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: Literata; font-weight: 400; font-display: swap;
+  src: url("fonts/literata-400-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: Literata; font-weight: 400; font-display: swap;
+  src: url("fonts/literata-400-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
 :root {
   color-scheme: light dark;
-  --page: #f3f6f5;
-  --card: #fff;
-  --ink: #17211e;
-  --soft: #52605b;
-  --line: #cdd6d2;
-  --edge: #74827d;
-  --accent: #0b6b57;
-  --on-accent: #fff;
-  --urgent: #b3261e;
-  --warn-ink: #6b4300;
-  --warn-page: #fff3d9;
+  --desk: oklch(.945 .012 255);
+  --sheet: oklch(.995 .002 255);
+  --ink: oklch(.24 .025 255);
+  --soft: oklch(.45 .025 255);
+  --line: oklch(.24 .025 255 / .12);
+  --edge: oklch(.24 .025 255 / .55);
+  --hover: oklch(.24 .025 255 / .07);
+  --blue: oklch(.47 .16 258);
+  --on-blue: oklch(.99 .005 258);
+  --mark: oklch(.9 .055 258);
+  --red: oklch(.49 .18 28);
+  --lift: 0 1px 1px rgb(20 30 60 / .05), 0 2px 2px rgb(20 30 60 / .05), 0 4px 4px rgb(20 30 60 / .05), 0 8px 8px rgb(20 30 60 / .05);
+  --note-face: Literata, Georgia, serif;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --page: #111816;
-    --card: #1a2320;
-    --ink: #e8efec;
-    --soft: #a5b4ae;
-    --line: #35423d;
-    --edge: #7e8d87;
-    --accent: #6fd3b8;
-    --on-accent: #06231c;
-    --urgent: #ff9d94;
-    --warn-ink: #ffd999;
-    --warn-page: #3a2c10;
+    --desk: oklch(.19 .014 255);
+    --sheet: oklch(.245 .016 255);
+    --ink: oklch(.94 .01 255);
+    --soft: oklch(.76 .02 255);
+    --line: oklch(.94 .01 255 / .12);
+    --edge: oklch(.94 .01 255 / .5);
+    --hover: oklch(.94 .01 255 / .09);
+    --blue: oklch(.79 .1 255);
+    --on-blue: oklch(.2 .04 258);
+    --mark: oklch(.38 .08 258);
+    --red: oklch(.78 .12 28);
+    --lift: 0 0 0 1px var(--line);
   }
 }
 
 * { box-sizing: border-box; }
-html { scroll-padding-block-end: 8rem; } /* keeps a focused control clear of #messages */
+[hidden] { display: none !important; }
+html { scroll-padding-block: 1rem 8rem; } /* keeps a focused control clear of #messages */
 body {
   margin: 0 auto;
-  max-width: 76rem;
-  padding: 1.5rem 1rem 4rem;
-  background: var(--page);
+  max-width: 84rem;
+  min-height: 100dvh;
+  padding: 1rem 1rem 2rem;
+  background: var(--desk);
   color: var(--ink);
-  font: 1rem/1.5 system-ui, sans-serif;
+  font: 1rem/1.5 "Schibsted Grotesk", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   overflow-wrap: anywhere;
 }
-h1, h2, h3 { line-height: 1.25; margin: 0; text-wrap: balance; }
-h1 { font-size: 1.5rem; }
-h2 { font-size: 1.25rem; margin-block-end: .75rem; }
-h3 { font-size: 1rem; }
-p { margin: .25rem 0; }
-.hint, header p { color: var(--soft); font-size: .9375rem; }
+::selection { background: var(--blue); color: var(--on-blue); }
+h1, h2, p { margin: 0; }
+h1, h2 { font-weight: 600; line-height: 1.25; text-wrap: balance; }
+h1 { font-size: 1.125rem; }
+h2 { font-size: 1.375rem; }
+p { text-wrap: pretty; }
+.hint { color: var(--soft); font-size: .875rem; line-height: 1.25rem; }
 
-header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 1rem; margin-block-end: 1.5rem; }
-main { display: grid; gap: 1.5rem; }
-#work { display: grid; gap: 2rem; align-content: start; }
-main, #work, .task > div { min-width: 0; }
-#add { background: var(--card); border: 1px solid var(--line); border-radius: .75rem; padding: 1.25rem; }
-@media (min-width: 56rem) {
-  main { grid-template: "add work" auto "notes work" 1fr / 22rem minmax(0, 1fr); gap: 2rem 3rem; }
-  #add { grid-area: add; }
-  #work { grid-area: work; }
-  #notes-section { grid-area: notes; }
+/* Page */
+header { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1rem; min-height: 3rem; margin-block-end: 1.5rem; }
+#today { color: var(--soft); margin-inline-end: auto; }
+main { display: grid; gap: 2.5rem; }
+#work { display: grid; gap: 2.5rem; align-content: start; }
+main > *, .task > * { min-width: 0; }
+#sheet { background: var(--sheet); box-shadow: var(--lift); border-radius: .25rem; padding: 1.25rem; scroll-margin-block-start: 1rem; }
+#intro { display: grid; gap: .75rem; max-width: 30rem; }
+.empty #note-form .bar { display: none; } /* the intro already says it */
+@media (min-width: 62rem) {
+  body { padding-inline: 2rem; }
+  main { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 3rem; align-items: start; }
+  #sheet { position: sticky; inset-block-start: 1rem; padding: 1.5rem 2rem 2rem; max-height: calc(100dvh - 2rem); overflow-y: auto; }
+  .empty #intro { padding-block-start: 2rem; }
 }
 
-/* Form controls */
-form > label, section > label { display: block; font-weight: 600; margin-block: 1rem .25rem; }
-form > label:first-child, section > h2 + label { margin-block-start: 0; }
-input, select, textarea, button { font: inherit; font-size: max(1rem, 1em); color: inherit; }
+/* Controls */
+input, select, textarea, button { font: inherit; color: inherit; }
+label { font-weight: 500; }
 input:not([type=checkbox]), select, textarea {
-  width: 100%;
-  min-height: 3rem;
-  padding: .625rem .75rem;
-  background: var(--card);
+  min-height: 2.75rem;
+  padding: .5rem .75rem;
+  background: var(--sheet);
   border: 1px solid var(--edge);
-  border-radius: .5rem;
+  border-radius: .25rem;
 }
-textarea { display: block; field-sizing: content; min-block-size: 10lh; max-block-size: 22lh; }
-#minutes { width: auto; }
-:user-invalid { border-color: var(--urgent); }
 button {
   min-height: 2.75rem;
   padding: .5rem 1rem;
-  background: transparent;
-  border: 1px solid var(--edge);
-  border-radius: .5rem;
+  background: var(--hover);
+  border: 0;
+  border-radius: .25rem;
+  font-weight: 500;
   cursor: pointer;
+  transition: background-color .15s, scale .15s cubic-bezier(.32, .72, 0, 1);
 }
-button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
-button.danger { border-color: var(--urgent); color: var(--urgent); }
-button:disabled { opacity: .6; cursor: default; }
-#note-form .primary { width: 100%; margin-block-start: 1rem; }
-#reading { margin-block-start: 1rem; }
-progress { width: 100%; accent-color: var(--accent); }
-:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) { button:active { scale: .97; } }
+button.primary { background: var(--blue); color: var(--on-blue); }
+#note-delete, #edit-delete { color: var(--soft); } /* red is kept for "look at this" */
+#confirm .danger { color: var(--red); }
+button:disabled { background: var(--hover); color: var(--soft); cursor: default; transition: none; }
+@media (hover: hover) and (pointer: fine) {
+  button:not(:disabled):hover { background: color-mix(in oklch, var(--ink) 14%, transparent); }
+  mark:has(a):hover { background-color: var(--mark); }
+  button.primary:not(:disabled):hover { background: color-mix(in oklch, var(--blue) 88%, var(--ink)); }
+}
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 h2:focus { outline: none; } /* focused by script only, so screen readers know where they are */
-[role=alert]:not(:empty) { color: var(--urgent); font-weight: 600; margin-block-start: 1rem; }
-#messages { position: sticky; inset-block-end: 0; margin-block-start: 1.5rem; } /* seen wherever you have scrolled to */
-#messages p:not(:empty) { background: var(--card); border: 1px solid var(--edge); border-radius: .5rem; margin: 0 0 1rem; padding: .75rem 1rem; }
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; min-height: 2.75rem; }
+.bar h2 { margin-inline-end: auto; }
 
-/* Tasks and notes */
-#plan ol { padding-inline-start: 1.5rem; margin-block: .75rem .25rem; }
-#plan li { padding-block: .125rem; }
-.task { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr) auto; align-items: start; padding-block: .75rem; border-block-start: 1px solid var(--line); }
-.task input { width: 1.375rem; height: 1.375rem; margin: .6875rem .6875rem .6875rem 0; accent-color: var(--accent); }
-.task label { display: block; font-weight: 600; padding-block: .625rem .125rem; cursor: pointer; }
-.task p { font-size: .9375rem; }
-.task > button { margin-inline-start: .75rem; }
-#done label { text-decoration: line-through; font-weight: 400; }
-.urgent { color: var(--urgent); }
-q { display: block; color: var(--soft); font-size: .9375rem; font-style: italic; }
-.warning { background: var(--warn-page); color: var(--warn-ink); border-radius: .375rem; padding: .375rem .625rem; margin-block: .5rem; }
-article { border-block-start: 1px solid var(--line); padding-block: 1rem; }
-article button { margin-block-start: .5rem; }
+/* Tasks */
+#work h2 { margin-block-end: .25rem; }
+#work .bar h2 { margin-block-end: 0; }
+#work section > .hint, #plan > .hint { padding-block: .5rem; }
+.task {
+  display: grid;
+  grid-template: "tick name due edit" "tick from due edit" "tick rest rest rest" / 2.75rem minmax(0, 1fr) auto auto;
+  margin-inline: -.75rem;
+  padding: .5rem .75rem;
+  border-radius: .25rem;
+}
+.task.open { background: var(--mark); } /* the same blue as its words on the sheet */
+.task input { grid-area: tick; width: 1.25rem; height: 1.25rem; margin: .75rem 0 0; accent-color: var(--blue); cursor: pointer; position: relative; }
+.task input::after { content: ""; position: absolute; inset: -.75rem; } /* a 44px target around a small box */
+.task label { grid-area: name; padding-block-start: .625rem; cursor: pointer; }
+.task .from { grid-area: from; }
+.due { grid-area: due; padding: .625rem 0 0 1rem; text-align: end; }
+.task > .edit { grid-area: edit; align-self: start; margin-inline: .5rem -.75rem; padding-inline: .75rem; background: none; color: var(--soft); }
+.rest { grid-area: rest; display: grid; justify-items: start; }
+.urgent, .query, [role=alert] { color: var(--red); }
+.urgent { font-weight: 600; }
+.quote { font-family: var(--note-face); font-weight: 400; text-align: start; padding: .5rem 0; background: none; color: var(--soft); text-decoration: underline var(--blue) 2px; text-underline-offset: .25em; }
+button.quote:not(:disabled):hover { background: none; text-decoration-thickness: 3px; }
+button.quote:active { scale: none; }
+.query { position: relative; font-size: .875rem; line-height: 1.25rem; padding-block: .125rem; }
+.query::before { content: "?"; content: "?" / ""; position: absolute; inset-inline-start: -2.75rem; width: 1.25rem; text-align: center; font-weight: 600; font-size: 1.125rem; }
+#done label { color: var(--soft); text-decoration: line-through; font-weight: 400; }
+@media (max-width: 36rem) {
+  h1 { margin-inline-end: auto; }
+  #today { order: 1; flex-basis: 100%; }
+  .task { grid-template: "tick name edit" "tick due edit" "tick from from" "tick rest rest" / 2.75rem minmax(0, 1fr) auto; }
+  .due { padding: 0; text-align: start; display: flex; flex-wrap: wrap; column-gap: .5rem; align-items: baseline; }
+}
+
+/* The sheet */
+#note-form { display: grid; }
+#note-form > label { margin-block: .75rem .5rem; }
+#note-form .hint { margin-block-start: .5rem; }
+#text {
+  display: block;
+  width: 100%;
+  min-block-size: 12lh;
+  max-block-size: max(12lh, min(24lh, 100dvh - 24rem)); /* the button stays in view under a long note */
+  field-sizing: content;
+  font-family: var(--note-face);
+  font-size: 1.0625rem;
+  line-height: 1.75rem;
+}
+.submit { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; margin-block-start: 1.25rem; }
+.submit > div { flex: 1 1 10rem; display: grid; gap: .25rem; }
+.submit .primary { flex: 1 1 10rem; }
+#reading { display: grid; gap: .5rem; margin-block-start: 1rem; }
+progress { width: 100%; accent-color: var(--blue); }
+#note-pick { flex: 1 1 8rem; min-width: 0; text-overflow: ellipsis; }
+#note-title { margin-block-start: 1.25rem; }
+#note-summary { margin-block: .75rem 1.25rem; max-width: 66ch; }
+#note-text, .example { font-family: var(--note-face); font-size: 1.0625rem; line-height: 1.75rem; }
+#note-text { white-space: pre-wrap; max-width: 66ch; border-block-start: 1px solid var(--line); padding-block-start: 1.25rem; }
+mark {
+  color: inherit;
+  background: linear-gradient(var(--blue), var(--blue)) 0 100% / 100% 2px no-repeat;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  padding-block: .125em;
+  scroll-margin-block: 5rem;
+}
+mark.open { background-color: var(--mark); }
+mark.done { color: var(--soft); text-decoration: line-through; }
+mark a { color: inherit; text-decoration: none; }
+mark.asked::after { content: "?"; content: "?" / ""; margin-inline-start: .125rem; color: var(--red); font: 600 1rem/1 "Schibsted Grotesk", system-ui, sans-serif; }
+@media (prefers-reduced-motion: no-preference) {
+  .fresh mark { animation: draw .5s cubic-bezier(.32, .72, 0, 1) backwards; }
+  @keyframes draw { from { background-size: 0 2px; } }
+}
+
+/* Messages: seen wherever you have scrolled to */
+#messages { position: sticky; inset-block-end: 1rem; z-index: 1; width: fit-content; max-width: 40rem; margin: 1.5rem auto 0; }
+#messages p:not(:empty) { background: var(--ink); color: var(--desk); border-radius: .25rem; padding: .75rem 1rem; }
+#messages #error:not(:empty) { background: var(--red); color: var(--sheet); font-weight: 500; }
 
 /* Dialogs */
 dialog {
-  width: min(32rem, calc(100% - 2rem));
+  width: min(30rem, calc(100% - 2rem));
   padding: 1.5rem;
-  background: var(--card);
+  background: var(--sheet);
   color: var(--ink);
-  border: 1px solid var(--line);
-  border-radius: .75rem;
+  border: 0;
+  border-radius: .25rem;
+  box-shadow: 0 2px 2px rgb(20 30 60 / .05), 0 4px 4px rgb(20 30 60 / .05), 0 8px 8px rgb(20 30 60 / .05), 0 16px 16px rgb(20 30 60 / .05), 0 32px 32px rgb(20 30 60 / .05);
 }
-dialog h1 { font-size: 1.25rem; margin-block-end: 1rem; }
+dialog h2 { margin-block-end: 1rem; }
 dialog:modal { overscroll-behavior: contain; }
-dialog::backdrop { background: rgb(0 0 0 / .5); overflow: hidden; overscroll-behavior: contain; }
+dialog::backdrop { background: rgb(15 22 40 / .45); overflow: hidden; overscroll-behavior: contain; }
+#edit-form label { display: block; margin-block: 1rem .25rem; }
+#edit-form :is(input, select) { width: 100%; }
+#edit-form .hint { margin-block-start: .25rem; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; align-items: end; }
+#edit-error:not(:empty) { margin-block-start: 1rem; font-weight: 500; }
 .buttons { display: flex; flex-wrap: wrap; justify-content: end; gap: .75rem; margin-block-start: 1.5rem; }
 #edit-delete { margin-inline-end: auto; }

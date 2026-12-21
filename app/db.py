@@ -72,7 +72,7 @@ def add_note(db, text: str, written_on: str, result: dict) -> int:
 
 def all_notes(db) -> list[dict]:
     return [dict(row) for row in db.execute(
-        "SELECT id, written_on, title, company, summary FROM notes ORDER BY written_on DESC, id DESC")]
+        "SELECT id, text, written_on, title, company, summary FROM notes ORDER BY written_on DESC, id DESC")]
 
 
 def all_tasks(db) -> list[dict]:

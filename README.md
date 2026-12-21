@@ -8,7 +8,7 @@ Paste any of it here. You get a short summary and a list of action items, with a
 
 ## How to run it
 
-You need Python 3.10 or newer (I used 3.12) and a free Gemini API key from [Google AI Studio](https://aistudio.google.com/apikey).
+You need Python 3.11 or newer (I used 3.12) and a free Gemini API key from [Google AI Studio](https://aistudio.google.com/apikey).
 
 ```bash
 git clone https://github.com/Shaquan-Legae/Job-Hunter-Organizer.git
@@ -72,8 +72,8 @@ The correct answers in [`samples/expected.json`](samples/expected.json) were wri
 ## How I used AI
 
 - **In the app:** Gemini reads the note and returns the title, summary and tasks.
-- **To build it:** I used Claude Code to plan, write and test nearly all of the code and documents. I asked for the design decisions before anything was built, chose Gemini, and removed a second, local AI model from the plan to keep it simple.
-- **Checking its work:** automated tests, correct answers written before running the samples, a check of the finished page in a real browser, and two rounds of review by separate AI agents that were asked to break it. They found real bugs that the tests had missed, such as "end of day Friday" being read as today. Some of the first fixes were wrong too, so the date rules were rewritten to find every date in a phrase and ask when there is more than one.
+- **To build it:** I used Claude as my AI assistant for planning, coding, testing and writing the documents. I set the direction: I asked for the design decisions before anything was built, chose Gemini, removed a second, local AI model from the plan to keep it simple, and picked the page design from three options.
+- **Checking its work:** automated tests, correct answers written before running the samples, a check of the finished page in a real browser, and several reviews by separate AI agents that were asked to break it, including one for security. They found real bugs that the tests had missed, such as "end of day Friday" being read as today. Some of the first fixes were wrong too, so the date rules were rewritten to find every date in a phrase and ask when there is more than one.
 
 ### One place the AI got it wrong
 
@@ -89,6 +89,7 @@ The fix was to also read the words just before the quote in the same sentence. T
 - Date words are understood in English only.
 - The check proves the words are in your note, not that the AI understood them. It can still miss a task, or give it to the wrong person named in the note.
 - The time for each task is the AI's estimate. You can edit it.
+- The limit on wrong passwords is per address, so someone with many addresses can still keep guessing. A long, random password is the real protection.
 - There are no user accounts. Online, one password protects the whole app, and everyone who has it shares the same notes.
 - On Gemini's free tier, Google may use what you send to improve its products. Leave out ID numbers and passwords.
 

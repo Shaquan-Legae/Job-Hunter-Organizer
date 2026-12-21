@@ -121,8 +121,7 @@ A high-importance task moves up one level, but never above work that is due toda
 - **"Me" stays "Me".** If you type "me" or "myself" as the owner, the task stays on your own list.
 - **Editing clears the flags**, because a person has now looked at the task. Ticking it off doesn't.
 - **Status codes** say what went wrong: 409 for a repeated note, 422 for bad input, 502 when Gemini failed.
-- **Protection.** The app only answers to `localhost` and its own Render address, so another website can't reach it under a different name. A browser rule blocks any script that isn't the app's own.
-- **Password.** If `APP_PASSWORD` is set, every page and address needs it. Online the app refuses to start without one, because a forgotten setting would show your notes to everyone.
+- **Password.** If `APP_PASSWORD` is set, every page and address needs it. Online the app refuses to start without one of at least 16 characters, because a forgotten or short password would show your notes to everyone. See [Protection](#protection).
 
 ### `static/`: the page
 
@@ -135,6 +134,24 @@ A high-importance task moves up one level, but never above work that is due toda
 - **Text is only ever added as text**, never as HTML. A note that contains code is shown, not run.
 - **Keyboard and screen readers.** Every control has a label, messages are announced, and focus stays in a sensible place after each change.
 - **It follows your light or dark setting** and works on a phone-sized screen.
+
+## Protection
+
+An independent review tried to break a copy of the app. Each problem it found was fixed, with a test wherever a test is possible.
+
+| Attack | What stops it |
+|---|---|
+| Guessing the password | After ten wrong tries in a minute, that address waits, even if the next try is right. The address comes from a header that Cloudflare sets in front of Render, because the usual one can be faked. |
+| Another website using your saved password | Only the app's own page may change anything, and only JSON is accepted. |
+| Reaching the app under another name (DNS rebinding) | It answers only to `localhost` and its own Render address. |
+| Filling the server's memory | Anything over 100 KB is cut off and refused. |
+| Code hidden in a note | Text is only added as text, and a browser rule (Content Security Policy) blocks scripts that aren't the app's own. |
+| Showing the app inside another page to trick a click | The same browser rule forbids it on every page. FastAPI's own `/docs` pages are switched off, because they load outside scripts. |
+| A note that gives the AI orders | The AI can only return text. At most 50 tasks and 200 characters of date words are used, so a flood can't tie up the server. |
+| Private notes left in a browser cache or a log | Data is marked `no-store`, and error answers never repeat what you sent. |
+| A bad new version of a library | `requirements.txt` names exact versions. An audit on 21 December 2026 found no known problems in them. |
+
+**What this doesn't cover.** Someone with many addresses can keep guessing, so the password must be long and random. Anyone who has it can read and delete everything. No list like this can promise that nothing was missed.
 
 ## How it is tested
 

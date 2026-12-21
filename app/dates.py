@@ -21,7 +21,7 @@ def resolve(words: str, written_on: date) -> tuple[date | None, bool]:
 
     `sure` is False when people could read the words in two ways, so the screen can ask.
     """
-    text = " ".join(words.lower().split())
+    text = re.sub(r"\b(tmrw?|tmw|tomorow|tommorow|tommorrow)\b", "tomorrow", " ".join(words.lower().split()))
     weekday = re.search(DAY, text)
     weekday = DAYS.index(weekday[0]) if weekday else None
 

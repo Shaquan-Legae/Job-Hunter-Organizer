@@ -10,7 +10,7 @@ SURE = {
     "2027-01-08": "2027-01-08", "8 January 2027": "2027-01-08", "Friday 8 January 2027": "2027-01-08",
     "by the 12th of January": "2027-01-12", "January 12": "2027-01-12", "before 8 Jan": "2027-01-08",
     "18 December": "2026-12-18", "13/01/2027": "2027-01-13", "5 May 2027": "2027-05-05",
-    "today": "2026-12-21", "tonight": "2026-12-21", "tomorrow morning": "2026-12-22",
+    "today": "2026-12-21", "tonight": "2026-12-21", "tomorrow morning": "2026-12-22", "tmrw": "2026-12-22",
     "the day after tomorrow": "2026-12-23", "in 3 days": "2026-12-24", "within two weeks": "2027-01-04",
     "by Friday": "2026-12-25", "end of the week": "2026-12-25", "end of the month": "2026-12-31",
     "end of January": "2027-01-31",

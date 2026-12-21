@@ -24,6 +24,7 @@
 :root {
   color-scheme: light dark;
   --desk: oklch(.945 .012 255);
+  --shelf: oklch(.91 .016 255);
   --sheet: oklch(.995 .002 255);
   --ink: oklch(.24 .025 255);
   --soft: oklch(.45 .025 255);
@@ -40,6 +41,7 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --desk: oklch(.19 .014 255);
+    --shelf: oklch(.155 .012 255);
     --sheet: oklch(.245 .016 255);
     --ink: oklch(.94 .01 255);
     --soft: oklch(.76 .02 255);
@@ -78,16 +80,45 @@ p { text-wrap: pretty; }
 .hint { color: var(--soft); font-size: .875rem; line-height: 1.25rem; }
 
 /* Page */
-header { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1rem; min-height: 3rem; margin-block-end: 1.5rem; }
-#today { color: var(--soft); margin-inline-end: auto; }
+#side { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; min-height: 3rem; margin-block-end: .75rem; }
+h1 { margin-inline-end: auto; }
+#new-note { order: 1; }
+#library { order: 2; flex-basis: 100%; }
+#library:not(.shown) { display: none; }
+#library-title { display: none; } /* the button above says it */
+#tools { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; min-height: 2.75rem; margin-block-end: 1.5rem; }
+#today { color: var(--soft); }
+#print { margin-inline-start: auto; }
+search { flex: 1 1 24rem; }
+#ask-form { display: flex; align-items: center; gap: .5rem; }
+#ask-form label { white-space: nowrap; }
+#question { flex: 1 1 8rem; min-width: 0; }
+::placeholder { color: var(--soft); opacity: 1; }
 main { display: grid; gap: 2.5rem; }
 #work { display: grid; gap: 2.5rem; align-content: start; }
 main > *, .task > * { min-width: 0; }
 #sheet { background: var(--sheet); box-shadow: var(--lift); border-radius: .25rem; padding: 1.25rem; scroll-margin-block-start: 1rem; }
 #intro { display: grid; gap: .75rem; max-width: 30rem; }
 .empty #note-form .bar { display: none; } /* the intro already says it */
+#library h3 { margin: 1rem .75rem .25rem; font-size: .875rem; font-weight: 500; line-height: 1.25rem; color: var(--soft); }
+#library-list > p { padding-inline: .75rem; }
+#library ul { list-style: none; margin: 0; padding: 0; }
+.entry { display: grid; width: 100%; padding: .5rem .75rem; text-align: start; font-weight: 400; background: none; }
+.entry span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.entry[aria-current] { background: var(--mark); }
+.entry:active { scale: none; }
+@media (min-width: 80rem) {
+  body { display: grid; grid-template-columns: 16rem minmax(0, 1fr); max-width: none; padding: 0; }
+  #side { position: sticky; inset-block-start: 0; height: 100dvh; overflow-y: auto; display: block; margin: 0; padding: 1.25rem .75rem; background: var(--shelf); }
+  h1 { padding: .5rem .75rem 1.25rem; }
+  #new-note { width: 100%; }
+  #library-toggle { display: none; }
+  #library, #library:not(.shown) { display: block; padding-block-start: .5rem; }
+  #library[hidden] { display: none; }
+  #page { width: 100%; max-width: 88rem; margin-inline: auto; padding: 1rem 2rem 2rem; }
+}
+@media (min-width: 62rem) and (max-width: 79.99rem) { body { padding-inline: 2rem; } }
 @media (min-width: 62rem) {
-  body { padding-inline: 2rem; }
   main { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 3rem; align-items: start; }
   #sheet { position: sticky; inset-block-start: 1rem; padding: 1.5rem 2rem 2rem; max-height: calc(100dvh - 2rem); overflow-y: auto; }
   .empty #intro { padding-block-start: 2rem; }
@@ -156,11 +187,17 @@ button.quote:active { scale: none; }
 .query::before { content: "?"; content: "?" / ""; position: absolute; inset-inline-start: -2.75rem; width: 1.25rem; text-align: center; font-weight: 600; font-size: 1.125rem; }
 #done label { color: var(--soft); text-decoration: line-through; font-weight: 400; }
 @media (max-width: 36rem) {
-  h1 { margin-inline-end: auto; }
-  #today { order: 1; flex-basis: 100%; }
+  h1 { flex-basis: 100%; }
+  #side button:not(.entry) { flex: 1; }
+  search { order: 1; flex-basis: 100%; }
+  #ask-form { flex-wrap: wrap; }
+  #ask-form label { flex-basis: 100%; }
   .task { grid-template: "tick name edit" "tick due edit" "tick from from" "tick rest rest" / 2.75rem minmax(0, 1fr) auto; }
   .due { padding: 0; text-align: start; display: flex; flex-wrap: wrap; column-gap: .5rem; align-items: baseline; }
 }
+
+.place { margin-inline: -.75rem; padding: .25rem .75rem .5rem; border-radius: .25rem; }
+.place.open { background: var(--mark); }
 
 /* The sheet */
 #note-form { display: grid; }
@@ -181,8 +218,9 @@ button.quote:active { scale: none; }
 .submit .primary { flex: 1 1 10rem; }
 #reading { display: grid; gap: .5rem; margin-block-start: 1rem; }
 progress { width: 100%; accent-color: var(--blue); }
-#note-pick { flex: 1 1 8rem; min-width: 0; text-overflow: ellipsis; }
-#note-title { margin-block-start: 1.25rem; }
+#note .bar { align-items: start; flex-wrap: nowrap; }
+#note-title { padding-block-start: .5rem; }
+#note-delete { flex-shrink: 0; }
 #note-summary { margin-block: .75rem 1.25rem; max-width: 66ch; }
 #note-text, .example { font-family: var(--note-face); font-size: 1.0625rem; line-height: 1.75rem; }
 #note-text { white-space: pre-wrap; max-width: 66ch; border-block-start: 1px solid var(--line); padding-block-start: 1.25rem; }
@@ -191,7 +229,7 @@ mark {
   background: linear-gradient(var(--blue), var(--blue)) 0 100% / 100% 2px no-repeat;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
-  padding-block: .125em;
+  padding-block-end: .0625em;
   scroll-margin-block: 5rem;
 }
 mark.open { background-color: var(--mark); }
@@ -233,4 +271,17 @@ dialog::backdrop { background: rgb(15 22 40 / .45); overflow: hidden; overscroll
 @media (forced-colors: active) {
   button, dialog { border: 1px solid; }
   .task.open { outline: 1px solid Highlight; }
+}
+
+/* The to-do list on paper: what is still open, with boxes to tick by hand */
+@page { margin: 16mm; }
+@media print {
+  :root { color-scheme: light; --desk: #fff; --ink: #000; --soft: #444; --red: oklch(.45 .17 28); }
+  body { display: block; max-width: none; min-height: 0; padding: 0; font-size: 11pt; }
+  search, #side button, #library, #print, #intro, #answer, #plan-section .bar > :not(h2), #plan > .hint, #done-section, #sheet, #messages, .edit, .quote { display: none !important; }
+  main { display: block; }
+  #work { gap: 1.5rem; }
+  h2 { break-after: avoid; }
+  .task { break-inside: avoid; background: none !important; margin: 0; padding: .25rem 0; }
+  .task input { appearance: none; border: 1.5px solid; border-radius: 2px; }
 }

@@ -11,11 +11,28 @@
   <script type="module" src="app.js"></script>
 </head>
 <body>
-  <header>
+  <header id="side">
     <h1>Job-hunt organiser</h1>
-    <p id="today"></p>
     <button type="button" id="new-note" class="primary" hidden>Add a note</button>
+    <button type="button" id="library-toggle" aria-controls="library" aria-expanded="false" hidden>Your notes</button>
+    <nav id="library" aria-labelledby="library-title" hidden>
+      <h2 id="library-title">Your notes</h2>
+      <div id="library-list"></div>
+    </nav>
   </header>
+
+  <div id="page">
+  <div id="tools">
+    <p id="today"></p>
+    <search>
+      <form id="ask-form" hidden>
+        <label for="question">Ask your notes</label>
+        <input id="question" name="question" required maxlength="200" autocomplete="off" enterkeyhint="search" placeholder="When is my coding test due?">
+        <button>Find it</button>
+      </form>
+    </search>
+    <button type="button" id="print" hidden>Print or save as PDF</button>
+  </div>
 
   <main hidden>
     <div id="work">
@@ -25,6 +42,14 @@
         <p>Each task is marked in the note it came from, so you can check it. For example:</p>
         <p class="example">It was good to meet you. Please <mark>send me your CV by Friday</mark>, and shout if you have questions.</p>
         <p>That becomes “Send your CV”, due Friday.</p>
+      </section>
+
+      <section id="answer" aria-labelledby="answer-title" hidden>
+        <div class="bar">
+          <h2 id="answer-title" tabindex="-1"></h2>
+          <button type="button" id="answer-close">Close answer</button>
+        </div>
+        <div id="places"></div>
       </section>
 
       <section id="plan-section" class="mine" aria-labelledby="plan-title">
@@ -52,7 +77,7 @@
         <div id="waiting"></div>
       </section>
 
-      <section aria-labelledby="done-title">
+      <section id="done-section" aria-labelledby="done-title">
         <h2 id="done-title">Done</h2>
         <div id="done"></div>
       </section>
@@ -86,11 +111,9 @@
 
       <section id="note" aria-labelledby="note-title">
         <div class="bar">
-          <label for="note-pick">Note</label>
-          <select id="note-pick"></select>
+          <h2 id="note-title" tabindex="-1"></h2>
           <button type="button" id="note-delete" class="danger">Delete note</button>
         </div>
-        <h2 id="note-title" tabindex="-1"></h2>
         <p id="note-from" class="hint"></p>
         <p id="note-summary"></p>
         <p id="note-text"></p>
@@ -101,6 +124,7 @@
   <div id="messages">
     <p id="status" role="status"></p>
     <p id="error" role="alert"></p>
+  </div>
   </div>
 
   <dialog id="edit" aria-labelledby="edit-title">

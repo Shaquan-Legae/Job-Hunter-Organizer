@@ -9,6 +9,7 @@ let state; // the server's last answer
 let shown; // the id of the note on the sheet
 let open; // the id of the task whose words are filled in
 let adding = false; // the sheet is the paste box, not a note
+let answer; // the last question and the places in the notes that answer it
 
 // Text from notes and the AI is only ever added as text, never as HTML.
 function el(tag, props = {}, ...children) {
@@ -58,7 +59,8 @@ async function refresh(quiet) {
   $('today').textContent = showDate(state.today);
   $('written_on').defaultValue = state.today; // changes the field only if the person hasn't
   if (!state.notes.some(note => note.id === shown)) shown = everyTask()[0]?.note_id ?? state.notes[0]?.id;
-  if (!everyTask().some(task => task.id === open)) open = everyTask().find(task => task.note_id === shown)?.id;
+  if (answer) answer.places = answer.places.filter(place => state.notes.some(note => note.id === place.note_id));
+  if (!everyMark().some(mark => mark.id === open)) open = everyTask().find(task => task.note_id === shown)?.id;
   drawWork();
   drawSheet();
   document.querySelector('main').hidden = false;
@@ -66,12 +68,16 @@ async function refresh(quiet) {
 }
 
 const everyTask = () => [...state.mine, ...state.waiting, ...state.done];
+const everyMark = () => [...answer?.places ?? [], ...everyTask()];
 
 function drawWork() {
   const { plan, mine, waiting, done, notes } = state;
   const byId = new Map(mine.map(task => [task.id, task]));
   const missed = plan.urgent_left_out.map(id => byId.get(id).task);
   $('intro').hidden = notes.length > 0;
+  $('ask-form').hidden = !notes.length;
+  $('print').hidden = !mine.length && !waiting.length;
+  drawAnswer();
   $('plan-section').hidden = !notes.length;
   $('plan').replaceChildren(...[
     missed.length && el('p', { className: 'urgent' },
@@ -84,6 +90,27 @@ function drawWork() {
   drawTasks('later', mine.filter(task => !plan.tasks.includes(task.id)));
   drawTasks('waiting', waiting);
   drawTasks('done', done);
+}
+
+function drawAnswer() {
+  $('answer').hidden = !answer;
+  if (!answer) return;
+  $('answer-title').textContent = answer.question;
+  $('places').replaceChildren(...[
+    ...answer.places.map(place => el('div', { className: place.id === open ? 'place open' : 'place', id: `task-${place.id}` },
+      drawQuote(place), el('p', { className: 'hint' }, place.note_title))),
+    !answer.places.length && el('p', {}, 'Your notes don’t say.'),
+    answer.left_out && el('p', { className: 'hint' }, `Only your newest notes were searched. Older notes left out: ${answer.left_out}.`),
+  ].filter(Boolean));
+}
+
+function drawQuote(mark) {
+  const quote = el('button', { type: 'button', id: `quote-${mark.id}`, className: 'quote', title: 'Show in the note' }, mark.quote);
+  quote.addEventListener('click', () => {
+    showMark(mark);
+    document.querySelector('mark.open')?.scrollIntoView({ block: 'nearest' });
+  });
+  return quote;
 }
 
 function drawTasks(place, tasks) {
@@ -111,11 +138,6 @@ function drawTask(task) {
   edit.setAttribute('aria-label', `Edit ${task.task}`);
   edit.addEventListener('click', () => openEdit(task));
 
-  const quote = task.quote && el('button', { type: 'button', id: `quote-${task.id}`, className: 'quote', title: 'Show in the note' }, task.quote);
-  if (quote) quote.addEventListener('click', () => {
-    showTask(task);
-    document.querySelector('mark.open')?.scrollIntoView({ block: 'nearest' });
-  });
   const from = [
     task.owner ? (task.owner === 'Me' ? 'you' : task.owner) : 'no owner given',
     task.company || task.note_title,
@@ -130,38 +152,79 @@ function drawTask(task) {
       task.why && el('p', { className: task.urgent ? 'urgent' : '' }, task.why),
       (task.due || task.due_words) && el('p', { className: 'hint' }, task.due ? showDate(task.due) : `“${task.due_words}”`)),
     el('div', { className: 'rest' },
-      quote,
+      task.quote && drawQuote(task),
       ...task.flags.map(flag => el('p', { className: 'query' }, flag))),
     edit);
 }
 
-// Opens a task's note with its words marked, in place of the paste box.
-function showTask(task) {
-  open = task.id;
-  shown = task.note_id;
+// Opens the note a task or answer came from, with its words marked, in place of the paste box.
+function showMark(mark) {
+  open = mark.id;
+  shown = mark.note_id;
   adding = false;
-  for (const row of document.querySelectorAll('.task')) row.classList.toggle('open', row.id === `task-${open}`);
+  for (const row of document.querySelectorAll('.task, .place')) row.classList.toggle('open', row.id === `task-${open}`);
   drawSheet();
+}
+
+// The saved notes, newest first, under headings like a chat history.
+function drawLibrary() {
+  const groups = new Map();
+  for (const note of state.notes) {
+    const days = (new Date(state.today) - new Date(note.written_on)) / 864e5;
+    const heading = days <= 0 ? 'Today' : days === 1 ? 'Yesterday' : days <= 7 ? 'Last 7 days' : days <= 30 ? 'Last 30 days' : 'Older';
+    groups.set(heading, [...groups.get(heading) ?? [], note]);
+  }
+  $('library').hidden = false;
+  $('library-toggle').hidden = $('new-note').hidden = !state.notes.length;
+  $('library-toggle').textContent = `Your notes (${state.notes.length})`;
+  $('library-list').replaceChildren(...groups.size ? [...groups].flatMap(([heading, notes]) => [
+    el('h3', {}, heading),
+    el('ul', {}, ...notes.map(note => el('li', {}, drawEntry(note)))),
+  ]) : [el('p', { className: 'hint' }, 'The notes you add are kept here.')]);
+}
+
+function drawEntry(note) {
+  const left = [...state.mine, ...state.waiting].filter(task => task.note_id === note.id).length;
+  const entry = el('button', { type: 'button', id: `note-${note.id}`, className: 'entry' },
+    el('span', {}, note.title),
+    el('span', { className: 'hint' }, [note.company, left ? `${left} to do` : 'nothing to do'].filter(Boolean).join(', ')));
+  if (note.id === shown && $('note-form').hidden) entry.setAttribute('aria-current', 'true');
+  entry.addEventListener('click', () => {
+    shown = note.id;
+    open = everyTask().find(task => task.note_id === shown)?.id;
+    adding = false;
+    showLibrary(false);
+    drawWork();
+    drawSheet();
+    $(entry.id).focus({ preventScroll: true }); // drawing again removed the button
+    if ($('library-toggle').offsetParent) $('note-title').focus(); // on a small screen the list has closed
+  });
+  return entry;
+}
+
+function showLibrary(visible) {
+  $('library').classList.toggle('shown', visible);
+  $('library-toggle').setAttribute('aria-expanded', visible);
 }
 
 function drawSheet() {
   const note = state.notes.find(note => note.id === shown);
   const form = adding || !note;
   $('note-form').hidden = !form;
-  $('note').hidden = $('new-note').hidden = form;
+  $('note').hidden = form;
+  $('new-note').classList.toggle('primary', !form); // one main button at a time
+  drawLibrary();
   $('back').hidden = !note;
   document.body.classList.toggle('empty', !note);
   if (!note) return;
-  $('note-pick').replaceChildren(...state.notes.map(({ id, title }) =>
-    el('option', { value: id, selected: id === shown }, title)));
   $('note-title').textContent = note.title;
   $('note-from').textContent = [note.company, showDate(note.written_on)].filter(Boolean).join(', ');
   const tasks = everyTask().filter(task => task.note_id === note.id);
   $('note-summary').textContent = tasks.length ? note.summary : `${note.summary} There is nothing to do in this note.`;
-  $('note-text').replaceChildren(...markUp(note.text, tasks));
+  $('note-text').replaceChildren(...markUp(note.text, everyMark().filter(mark => mark.note_id === note.id)));
 }
 
-// Splits the note where a quote starts or ends, and marks each piece that belongs to a task.
+// Splits the note where a quote starts or ends, and marks each piece that belongs to a task or an answer.
 function markUp(text, tasks) {
   const found = tasks.map(task => ({ task, at: findQuote(text, task, tasks) })).filter(({ at }) => at);
   const cuts = [...new Set([0, text.length, ...found.flatMap(({ at }) => at)])].sort((a, b) => a - b);
@@ -170,16 +233,16 @@ function markUp(text, tasks) {
     const here = found.filter(({ at }) => at[0] < end && at[1] > cuts[i]).map(({ task }) => task);
     if (!here.length) return piece;
     const target = here.toSorted((a, b) => a.quote.length - b.quote.length)[0]; // the most exact one
-    const link = el('a', { href: `#done-${target.id}`, title: target.task }, piece);
+    const link = el('a', { href: `#done-${target.id}`, title: target.task ?? answer.question }, piece);
     link.addEventListener('click', event => {
       event.preventDefault();
-      showTask(target);
-      $(`done-${target.id}`).focus();
+      showMark(target);
+      ($(`done-${target.id}`) ?? $(`quote-${target.id}`)).focus();
     });
     return el('mark', { className: [
       here.some(task => task.id === open) && 'open',
       here.every(task => task.done) && 'done',
-      found.some(({ task, at }) => at[1] === end && task.flags.length) && 'asked',
+      found.some(({ task, at }) => at[1] === end && task.flags?.length) && 'asked',
     ].filter(Boolean).join(' ') }, link);
   });
 }
@@ -251,8 +314,40 @@ $('note-form').addEventListener('submit', async event => {
   if (!form.hidden && document.activeElement === document.body) button.focus(); // a disabled button loses focus
 });
 
+$('ask-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const form = event.target;
+  const button = form.querySelector('button');
+  const question = form.question.value.trim();
+  button.disabled = true;
+  await run(async () => {
+    $('status').textContent = 'Looking through your notes…';
+    const found = await api('/api/ask', 'POST', { question });
+    answer = { ...found, question, places: found.places.map((place, i) => ({ ...place, id: `answer-${i}` })) };
+    if (answer.places.length && $('note-form').hidden) showMark(answer.places[0]); // never covers a note being written
+    drawAnswer();
+    say(`Places found: ${answer.places.length}.`);
+    if (['', 'question'].includes(document.activeElement.id)) $('answer-title').focus();
+  });
+  if ($('error').textContent) $('status').textContent = '';
+  button.disabled = false;
+});
+$('answer-close').addEventListener('click', () => {
+  answer = undefined;
+  open = everyTask().find(task => task.note_id === shown)?.id;
+  drawWork();
+  drawSheet();
+  $('question').focus();
+});
+
+$('print').addEventListener('click', () => window.print());
+const title = document.title;
+window.addEventListener('beforeprint', () => { document.title = `To-do list, ${$('today').textContent}`; }); // the PDF's file name
+window.addEventListener('afterprint', () => { document.title = title; });
+
 $('new-note').addEventListener('click', () => {
   adding = true;
+  showLibrary(false);
   drawSheet();
   $('sheet').scrollIntoView({ block: 'nearest' });
   $('text').focus();
@@ -262,13 +357,7 @@ $('back').addEventListener('click', () => {
   drawSheet();
   $('new-note').focus();
 });
-$('note-pick').addEventListener('change', event => {
-  shown = Number(event.target.value);
-  open = everyTask().find(task => task.note_id === shown)?.id;
-  drawWork();
-  drawSheet();
-  event.target.focus();
-});
+$('library-toggle').addEventListener('click', () => showLibrary(!$('library').classList.contains('shown')));
 $('note-delete').addEventListener('click', async () => {
   const note = state.notes.find(note => note.id === shown);
   if (!await confirmDelete('Delete this note?', `“${note.title}” and all its tasks will be deleted. You can’t undo this.`)) return;

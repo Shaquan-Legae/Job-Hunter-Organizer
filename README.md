@@ -59,7 +59,7 @@ The browser asks for the password; any user name works. The app won't start onli
 
 The correct answers in [`samples/expected.json`](samples/expected.json) were written before any AI run, so the script checks the AI against them and not the other way round. The people and companies are made up.
 
-**Status: these samples have not been run through the real Gemini yet.** The automated tests use fixed answers in place of the AI.
+**Result:** the real Gemini read all five correctly, over two runs on 21 December 2026. [`samples/results.md`](samples/results.md) shows what it returned. Five notes is a small test, and the AI can answer differently next time.
 
 ## Decisions and why
 
@@ -92,6 +92,7 @@ The fix was to also read the words just before the quote in the same sentence. T
 ## What doesn't work yet
 
 - It reads one note at a time. If two notes mention the same task, you get it twice.
+- Gemini's free tier is sometimes overloaded or reaches its limit. During testing this happened on several notes. The app tries again when Gemini is overloaded, then shows a message and keeps your text.
 - Vague dates ("next week", "mid January") get no date. The app shows the words so you can set one.
 - Date words are understood in English only.
 - The check proves the words are in your note, not that the AI understood them. It can still miss a task, or give it to the wrong person named in the note.

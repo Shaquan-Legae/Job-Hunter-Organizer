@@ -45,7 +45,7 @@ There is one user and one screen. Fewer parts are easier to run and check.
 The note is marked as data and can't close its own wrapper. The AI also can't do anything except return text, and that text is checked. The [fifth sample](../samples/5-hidden-instructions.txt) tests this.
 
 **How much did AI write?**
-Nearly all of the code, with Claude Code. The [README](../README.md#how-i-used-ai) explains how it was used, how its work was checked, and one place it got things wrong.
+Nearly all of the code. I used Claude as my AI assistant, set the direction and made the choices. The [README](../README.md#how-i-used-ai) explains how it was used, how its work was checked, and one place it got things wrong.
 
 **What comes next?**
 Spotting the same task in two different notes. Today you would get it twice.

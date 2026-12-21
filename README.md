@@ -14,14 +14,16 @@ You need Python 3.11 or newer (I used 3.12) and a free Gemini API key from [Goog
 git clone https://github.com/Shaquan-Legae/Job-Hunter-Organizer.git
 cd Job-Hunter-Organizer
 python3 -m venv .venv
-source .venv/bin/activate          # Windows: .venv\Scripts\activate
+source .venv/bin/activate
 pip install -r requirements.txt
 
-read -s GEMINI_API_KEY             # paste your key, press Enter (nothing is shown)
-export GEMINI_API_KEY              # Windows PowerShell, instead of these two: $env:GEMINI_API_KEY="your key"
+read -s GEMINI_API_KEY
+export GEMINI_API_KEY
 
 uvicorn app.main:app
 ```
+
+After `read -s`, paste your key and press Enter. Nothing is shown. On Windows, activate with `.venv\Scripts\activate` and set the key in PowerShell with `$env:GEMINI_API_KEY="your key"` instead of the `read` and `export` lines.
 
 Open <http://localhost:8000>, then paste a file from [`samples/`](samples/) and choose **Find the tasks**. For the same dates as the expected results, set "Date of the note" to 21 December 2026.
 
@@ -57,7 +59,7 @@ The correct answers in [`samples/expected.json`](samples/expected.json) were wri
 | Decision | Why |
 |---|---|
 | The AI copies words; code does the rest | AI models are good at reading and unreliable at calendar maths. "By Friday" now always gives the same date, and I can test it. |
-| Every task must quote the note | If the quote isn't in the note, the task is flagged. An owner or deadline that isn't in the note is removed and flagged. |
+| Every task must quote the note | If the quote isn't in the note, the task is flagged. A name or deadline that isn't in the note is removed and flagged. |
 | A missing owner or date stays missing | "No owner given" is useful. A wrong name or date could cost someone an interview. |
 | Dates count from the day the note was written | "Tomorrow" in last week's email doesn't mean tomorrow. |
 | The note stays on screen with the found words marked | Checking the AI should take one look. Choose the words under a task and they are filled in where they sit in the note. Choose them in the note and you go back to the task. |

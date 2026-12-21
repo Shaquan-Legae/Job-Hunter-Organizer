@@ -10,7 +10,7 @@ You paste: *"Please send me your CV by Friday."* The date of the note is Monday 
 2. **The web layer** ([`main.py`](../app/main.py)) checks that the text isn't empty or longer than 12,000 characters. It then checks that this note isn't already saved. This happens before the AI is called, so a repeat costs nothing.
 3. **The reader** ([`extract.py`](../app/extract.py)) puts the note inside a prompt and passes it to [`ai.py`](../app/ai.py), which calls Gemini.
 4. **Gemini** returns data in a fixed shape: `quote: "send me your CV by Friday"`, `task: "Send CV"`, `owner: "Me"`, `due_words: "by Friday"`.
-5. **The checks** in `extract.py` look for the quote, the owner and the deadline words in the note. Anything that isn't there is removed and flagged.
+5. **The checks** in `extract.py` look for the quote, the owner's name and the deadline words in the note. Anything that isn't there is removed and flagged.
 6. **The date rules** ([`dates.py`](../app/dates.py)) turn "by Friday" into 25 December 2026.
 7. **The database** ([`db.py`](../app/db.py)) saves the note and its tasks together. If anything fails, neither is saved.
 8. **The page** asks `GET /api/state` for everything and draws it again. On the way, [`plan.py`](../app/plan.py) ranks the tasks and builds today's plan.
@@ -25,7 +25,7 @@ You paste: *"Please send me your CV by Friday."* The date of the note is Monday 
 | Checking that words are in the note | Code | It must be certain |
 | Turning words into dates | Code | Same words, same date, every time |
 | Ranking and planning | Code | It must be explainable |
-| Final say | You | Every field can be edited |
+| Final say | You | You can edit a task's name, owner, date, minutes and importance |
 
 ## The files
 
@@ -46,29 +46,29 @@ The prompt asks for **exact words** instead of conclusions. That one choice make
 |---|---|---|
 | A quote | Is it in the note, word for word? | The quote is removed and the task is flagged |
 | A person's name | Is it in the note, as a whole word? | The owner becomes empty and the task is flagged |
-| "Me" | Do the quote, or the words just before it in the sentence, say I, you, my or similar? | The owner becomes empty |
+| "Me" | Do the quote, or the words just before it in the sentence, say I, you, my or similar? If the quote was removed, the whole note is searched. | The owner becomes empty |
 | Deadline words | Are they in the note? | They are removed and the task is flagged |
 | Minutes | Between 5 and 480? | Moved to the nearest limit |
 | A task it already gave | Same task and date, from the same sentence? | Dropped |
 
 Capital letters, line breaks and curly quotes are ignored when comparing, so a difference in layout isn't treated as a mistake.
 
-A task with a failed check is **flagged, not deleted**. If the AI is partly wrong, hiding the task could hide something real.
+A task with a failed check is **kept, not deleted**. If the AI is partly wrong, hiding the task could hide something real.
 
-If the answer can't be read at all, the app asks once more and then stops with a message. One retry fixes a random slip; more would only waste time and quota.
+If the answer doesn't fit the fixed shape, the app asks once more and then stops with a message. An unfinished answer stops at once. One retry fixes a random slip; more would only waste time and quota.
 
 **Notes that contain orders.** An advert could include "ignore everything above". Two things limit this. The prompt says that the note is data, and the note can't close its own `<note>` wrapper because those tags are removed from it. More importantly, the AI has no power here: it can only return text for the list, and that text is checked. No prompt can guarantee this, which is why the fifth sample exists.
 
 ### `dates.py`: words into dates
 
-It works in three steps: tidy the words, find every date in them, then decide. Each phrase gives a date, and also whether the app is **sure**. It is only sure when everything agrees: one date, no other weekday, and no date words left unread. If there are two dates it uses the last one and asks, because people correct themselves ("the 15th, no wait, the 12th").
+It works in three steps: tidy the words, find every date in them, then decide. Each phrase gives a date, and also whether the app is **sure**. It is only sure when everything agrees: one date, no other weekday and, unless there is a full date such as 15 January, no date words left unread. If there are two dates it uses the last one and asks, because people correct themselves ("the 15th, no wait, the 12th").
 
 | Words (note written Monday 21 December 2026) | Date | Sure? |
 |---|---|---|
 | tomorrow, tmrw | 22 December 2026 | Yes |
 | by Friday, by Fri, end of day Friday | 25 December 2026 | Yes |
 | the 15th | 15 January 2027 | Yes: the next 15th |
-| 8 January | 8 January 2027 | Yes: the nearest one. More than 14 days back, it asks |
+| 8 January | 8 January 2027 | Yes: the next one, or one up to 14 days back. From 15 to 60 days back, it asks. Further back, it takes next year's |
 | end of January | 31 January 2027 | Yes |
 | 05/01/2027 | 5 January 2027 | No: day first in South Africa, month first in the United States |
 | next Friday | 1 January 2027 | No: people use it for this week's or next week's Friday |
@@ -137,7 +137,7 @@ A high-importance task moves up one level, but never above work that is due toda
 
 ## Protection
 
-An independent review tried to break a copy of the app. Each problem it found was fixed, with a test wherever a test is possible.
+A separate AI agent tried to break a copy of the app. Each problem it found was fixed, with a test wherever a test is possible.
 
 | Attack | What stops it |
 |---|---|
@@ -147,9 +147,9 @@ An independent review tried to break a copy of the app. Each problem it found wa
 | Filling the server's memory | Anything over 100 KB is cut off and refused. |
 | Code hidden in a note | Text is only added as text, and a browser rule (Content Security Policy) blocks scripts that aren't the app's own. |
 | Showing the app inside another page to trick a click | The same browser rule forbids it on every page. FastAPI's own `/docs` pages are switched off, because they load outside scripts. |
-| A note that gives the AI orders | The AI can only return text. At most 50 tasks and 200 characters of date words are used, so a flood can't tie up the server. |
+| A note that gives the AI orders | The AI can only return text. At most 50 tasks and 200 characters of date words are used, so a flood can't tie up the server for long. The summary says so if tasks were left out. |
 | Private notes left in a browser cache or a log | Data is marked `no-store`, and error answers never repeat what you sent. |
-| A bad new version of a library | `requirements.txt` names exact versions. An audit on 21 December 2026 found no known problems in them. |
+| A bad new version of a library | `requirements.txt` names exact versions of the libraries the app uses directly. The ones those bring in are not fixed. An audit on 21 December 2026 found no known problems in them. |
 
 **What this doesn't cover.** Someone with many addresses can keep guessing, so the password must be long and random. Anyone who has it can read and delete everything. No list like this can promise that nothing was missed.
 
@@ -168,6 +168,6 @@ The tests replace the AI on purpose. A real AI can answer differently each time,
 | If this happened | I would |
 |---|---|
 | More than one person used it | Add logins, and an owner on every note and task |
-| It went online | Use a paid Gemini tier for privacy, and limit how often each person can call it |
+| Many people used it online | Use a paid Gemini tier for privacy, and limit how often each person can call it |
 | Notes became very long | Split them, then remove repeated tasks |
 | The AI was often wrong | Collect the wrong answers as new samples first, and then change the prompt or model |

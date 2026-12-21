@@ -4,6 +4,8 @@ All 5 samples were read correctly by the real Gemini on 21 December 2026, throug
 
 In that earlier run, sample 2 was marked as failed. The app's answer was right and the script was wrong: it took "Send the take-home task brief" for a second take-home task. The script was corrected; the expected answers were not changed.
 
+The date rules became stricter after this was recorded: the app now also flags "b4 next round".
+
 Notes are read as if written on 2026-12-21. Running `python try_samples.py` replaces this file.
 
 ## 1-recruiter-email: pass

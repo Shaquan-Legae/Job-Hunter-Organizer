@@ -20,6 +20,7 @@ def reply(monkeypatch, status=200, body=None, error=None):
         return httpx.Response(status, json=body, request=httpx.Request("POST", url))
     monkeypatch.setenv("GEMINI_API_KEY", "secret-key")
     monkeypatch.setattr(httpx, "post", post)
+    monkeypatch.setattr(ai.time, "sleep", lambda seconds: None)
     return sent
 
 
@@ -34,6 +35,7 @@ def test_reads_only_the_final_answer(monkeypatch):
     (429, {}, None, "limit"),
     (403, {}, None, "rejected the key"),
     (500, {}, None, "500"),
+    (503, {}, None, "too busy"),
     (200, {"status": "incomplete", "steps": []}, None, "couldn't be read"),
     (200, {"unexpected": True}, None, "couldn't be read"),
     (200, None, httpx.ReadTimeout("slow"), "too long"),
@@ -44,6 +46,13 @@ def test_failures_become_clear_messages(monkeypatch, status, body, error, words)
     with pytest.raises(ai.AIError, match=words) as caught:
         ai.ask("hello", {})
     assert "secret-key" not in str(caught.value)
+
+
+def test_tries_again_when_gemini_is_overloaded(monkeypatch):
+    reply(monkeypatch)
+    answers = iter([httpx.Response(code, json=GOOD, request=httpx.Request("POST", "http://x")) for code in (503, 200)])
+    monkeypatch.setattr(httpx, "post", lambda *a, **k: next(answers))
+    assert ai.ask("hello", {}) == '{"a": 1}'
 
 
 def test_missing_key(monkeypatch):

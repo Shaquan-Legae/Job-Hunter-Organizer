@@ -1,5 +1,6 @@
 """The only file that talks to the AI. It sends a prompt to Gemini and returns JSON text."""
 import os
+import time
 
 import httpx
 
@@ -15,18 +16,23 @@ def ask(prompt: str, schema: dict) -> str:
     key = os.getenv("GEMINI_API_KEY", "").strip()  # a pasted key often ends in a line break
     if not key:
         raise AIError("No Gemini key found. Set GEMINI_API_KEY, then restart. See the README.")
+    request = {
+        "headers": {"x-goog-api-key": key, "Api-Revision": "2026-05-20"},
+        "json": {
+            "model": MODEL,
+            "input": prompt,
+            "store": False,  # Google keeps requests by default; these are private notes.
+            "response_format": {"type": "text", "mime_type": "application/json", "schema": schema},
+        },
+        "timeout": 60,
+    }
     try:
-        reply = httpx.post(
-            URL,
-            headers={"x-goog-api-key": key, "Api-Revision": "2026-05-20"},
-            json={
-                "model": MODEL,
-                "input": prompt,
-                "store": False,  # Google keeps requests by default; these are private notes.
-                "response_format": {"type": "text", "mime_type": "application/json", "schema": schema},
-            },
-            timeout=60,
-        )
+        reply = httpx.post(URL, **request)
+        for wait in (2, 6):  # 503 means Gemini is overloaded, and it often clears in seconds
+            if reply.status_code != 503:
+                break
+            time.sleep(wait)
+            reply = httpx.post(URL, **request)
         reply.raise_for_status()
         body = reply.json()
         if body["status"] != "completed":
@@ -42,6 +48,8 @@ def ask(prompt: str, schema: dict) -> str:
         code = error.response.status_code
         if code == 429:
             raise AIError("The Gemini limit was reached. Wait a minute, then try again.")
+        if code == 503:
+            raise AIError("Gemini is too busy right now. Nothing was saved. Try again in a minute.")
         if code in (401, 403):
             raise AIError("Gemini rejected the key. Check GEMINI_API_KEY.")
         raise AIError(f"Gemini returned an error ({code}). Nothing was saved.")

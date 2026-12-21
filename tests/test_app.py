@@ -3,6 +3,7 @@ import json
 from datetime import date
 
 from app.extract import RawNote, check
+from app.plan import day_plan, rank
 
 NOTE = "Please send me your CV by Friday. Thandi will phone your references soon."
 CV = {"quote": "send me your CV by Friday", "task": "Send CV", "owner": "Me", "due_words": "by Friday",
@@ -51,3 +52,28 @@ def test_vague_deadline_keeps_the_words_but_has_no_date():
 
 def test_repeated_and_empty_tasks_are_dropped():
     assert len(checked(CV, CV, {**CV, "task": " "})) == 1
+
+
+# --- ranking and planning
+
+def task(id, due=None, importance="normal", minutes=30):
+    return {"id": id, "due": due, "importance": importance, "minutes": minutes}
+
+
+def test_ranking_order():
+    tasks = [task(1), task(2, "2027-02-01"), task(3, "2026-12-26"), task(4, "2026-12-23"),
+             task(5, "2026-12-21"), task(6, "2026-12-20"), task(7, "2026-12-23", "high")]
+    ranked = rank(tasks, date(2026, 12, 21))
+    assert [t["id"] for t in ranked] == [6, 5, 7, 4, 3, 2, 1]
+    assert ranked[0]["why"] == "Overdue by 1 day"
+
+
+def test_important_never_passes_work_due_today():
+    ranked = rank([task(1, "2026-12-22", "high"), task(2, "2026-12-21")], date(2026, 12, 21))
+    assert ranked[0]["id"] == 2
+
+
+def test_plan_fits_the_time_and_warns_about_urgent_work():
+    ranked = rank([task(1, "2026-12-21", minutes=90), task(2, "2026-12-21", minutes=60), task(3, minutes=30)],
+                  date(2026, 12, 21))
+    assert day_plan(ranked, 100) == {"tasks": [1], "minutes_used": 90, "urgent_left_out": [2]}

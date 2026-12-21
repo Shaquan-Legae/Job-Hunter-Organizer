@@ -27,10 +27,18 @@ SURE = {
     "within 3 days of receipt, by 15 January 2027": "2027-01-15", "15 January 2027 or until filled": "2027-01-15",
     "15 January 2027, the day before the interview": "2027-01-15", "the first may be sent by 15 January": "2027-01-15",
     "by the 15th latest": "2027-01-15", "the 15th by 5pm": "2027-01-15", "15th of next month": "2027-01-15",
-    "Fri 15": "2027-01-15", "Friday 5pm": "2026-12-25", "by Friday at 10 or 11": "2026-12-25",
+    "Fri 15": "2027-01-15", "Friday 5pm": "2026-12-25",
     "within 48 hrs": "2026-12-23", "within 14 (fourteen) days": "2027-01-04", "3 days from now": "2026-12-24",
     "tomorrow, Tuesday": "2026-12-22", "EOW": "2026-12-25", "EOM": "2026-12-31", "COB": "2026-12-21",
-    "end of next month": "2027-01-31",
+    "end of next month": "2027-01-31", "by month end": "2026-12-31", "end of next week": "2027-01-01",
+    "you have 48 hours to respond": "2026-12-23", "3 days left to apply": "2026-12-24", "next week Friday": "2027-01-01", "this week Friday": "2026-12-25",
+    "closes 31 January, 20 posts available": "2027-01-31", "8 January 30 min call": "2027-01-08",
+    "8 January, 24 months experience": "2027-01-08", "30 Nov 27 at 5pm": "2027-11-30", "17:30 January 15": "2027-01-15",
+    "the 15th EOD": "2027-01-15", "the 15th @ 5pm": "2027-01-15", "Friday Jan15": "2027-01-15", "15thJan2027": "2027-01-15",
+    "15. Jan 27": "2027-01-15", "15 th January 2027": "2027-01-15", "9 th of November 27": "2027-11-09", "15–01–2027": "2027-01-15", "18 / 01 / 2027": "2027-01-18",
+    "2027.01.15": "2027-01-15", "Friday 14.30": "2026-12-25",
+    "2nd or 3rd year students, closes tomorrow": "2026-12-22", "You may send your CV until tomorrow": "2026-12-22",
+    "15 May": "2027-05-15", "by midnight": "2026-12-21", "8 January midnight": "2027-01-08",
 }
 UNSURE = {
     "next Friday": "2027-01-01",            # this week's Friday, or next week's?
@@ -41,6 +49,10 @@ UNSURE = {
     "8-10 January": "2027-01-10", "today or tomorrow": "2026-12-22",  # two dates in one phrase
     "extended from 8 January to 15 January 2027": "2027-01-15", "January 8-10": "2027-01-10",
     "13/01/2027 - 15/01/2027": "2027-01-15", "8/9 January": "2027-01-09", "the 27th and 28th": "2026-12-28",
+    "send it by tomorrow, start date 1 February 2027": "2027-02-01", "posted 10 December, closes in 2 weeks": "2027-01-04",
+    "reply by the 18th, start 1 February 2027": "2027-02-01", "closes 31 October": "2026-10-31",
+    "apply by tomorrow for the February intake": "2026-12-22",  # a month that was not read as a date
+    "Friday 15.01": "2027-01-15", "Friday January 8-15": "2027-01-15", "Tuesday 24 8": "2026-12-22", "by Friday at 10 or 11": "2026-12-25",  # numbers that were not read
     "15 & 16 January": "2027-01-16", "Monday to Friday": "2026-12-25", "tomorrow (Friday)": "2026-12-22",
     "the fifteenth of January I think it was no wait she said the 12th of January": "2027-01-12",
 }
@@ -65,7 +77,8 @@ def test_no_exact_day_means_no_date(words):
 @pytest.mark.parametrize("words", ["last Friday", "a week from Friday", "Friday week", "the day before 8 January",
                                    "within 10 days of the interview", "31 November", "5 days before 8 January",
                                    "first Monday of January", "2nd Friday of January", "a week today",
-                                   "a week on Friday", "Friday fortnight", "Friday week at 5"])
+                                   "a week on Friday", "Friday fortnight", "Friday week at 5", "the day before the 18th",
+                                   "within 5 working days", "18 Febuary 2027", "15.01"])
 def test_dates_that_would_be_a_guess_are_asked_about(words):
     assert resolve(words, MONDAY) == (None, False)
 

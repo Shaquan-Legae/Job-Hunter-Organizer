@@ -31,10 +31,6 @@ Open <http://localhost:8000>, then paste a file from [`samples/`](samples/) and 
 
 Your notes are saved in `data/organiser.db` on your computer. The key is read from the environment and is never saved or sent to the page.
 
-## Login Details
-Username : your-choice
-Password: jobhunterorganizer@#
-
 **Run the tests** (no key needed; the AI is replaced by fixed answers):
 
 ```bash
@@ -104,8 +100,7 @@ The fix was to also read the words just before the quote in the same sentence. T
 - Date words are understood in English only.
 - The check proves the words are in your note, not that the AI understood them. It can still miss a task, or give it to the wrong person named in the note.
 - The time for each task is the AI's estimate. You can edit it.
-- The limit on wrong passwords is per address, so someone with many addresses can still keep guessing. A long, random password is the real protection.
-- There are no user accounts. Online, one password protects the whole app, and everyone who has it shares the same notes.
+- There is no login. Online, anyone with the address can read, change and delete the notes, and use up your Gemini limit. Keep private notes in a copy on your own computer.
 - On Gemini's free tier, Google may use what you send to improve its products. Leave out ID numbers and passwords.
 
 ## With more time
@@ -113,7 +108,7 @@ The fix was to also read the words just before the quote in the same sentence. T
 1. Spot the same task across different notes and offer to merge them.
 2. Collect more real notes with correct answers, and measure how often the AI misses a task.
 3. Send due dates to a phone calendar.
-4. Add user accounts, so that more than one person can use it.
+4. Add user accounts, so that online notes are private and more than one person can use it.
 
 ## Fonts
 

@@ -1,9 +1,6 @@
 """Everything except the AI's reading. The AI is replaced by a fixed answer, so these never need a key."""
 import json
-import os
 import re
-import subprocess
-import sys
 import time
 from datetime import date
 
@@ -209,64 +206,7 @@ def test_empty_and_huge_notes_are_refused(client, text):
     assert client.post("/api/notes", json={"text": text}).status_code == 422
 
 
-def test_password_protects_the_page_and_the_data(client, monkeypatch):
-    monkeypatch.setattr(main, "PASSWORD", "correct horsé")
-    for path in ("/", "/api/state"):
-        assert client.get(path).status_code == 401
-        assert client.get(path, auth=("me", "wrong")).status_code == 401
-        assert client.get(path, auth=("me", "correct horsé".encode())).status_code == 200
-    assert client.get("/", headers={"authorization": "Basic %%%"}).status_code == 401
-
-
-def test_it_refuses_to_start_online_without_a_password():
-    env = {**os.environ, "RENDER_EXTERNAL_HOSTNAME": "x.onrender.com", "APP_PASSWORD": ""}
-    result = subprocess.run([sys.executable, "-c", "import app.main"], env=env, capture_output=True, text=True)
-    assert "Set APP_PASSWORD" in result.stderr
-
-
 # --- protection
-
-@pytest.fixture(autouse=True)
-def nobody_has_guessed_yet():
-    main.wrong.clear()
-
-
-def test_a_short_password_is_refused_online():
-    env = {**os.environ, "RENDER_EXTERNAL_HOSTNAME": "x.onrender.com", "APP_PASSWORD": "fifteen-letters"}
-    result = subprocess.run([sys.executable, "-c", "import app.main"], env=env, capture_output=True, text=True)
-    assert "at least 16 characters" in result.stderr
-
-
-def test_guessing_the_password_is_stopped_for_that_address_only(client, monkeypatch):
-    monkeypatch.setattr(main, "PASSWORD", "right")
-    monkeypatch.setattr(main, "ONLINE", "localhost")
-    clock = [1000.0]
-    monkeypatch.setattr(main.time, "monotonic", lambda: clock[0])
-    def visit(address, password="right", **extra):
-        return client.get("/", auth=("me", password), headers={"cf-connecting-ip": address, **extra}).status_code
-    for _ in range(main.TRIES):
-        assert visit("1.1.1.1", "wrong") == 401
-    assert visit("1.1.1.1") == 429  # even the right password waits, or guessing would still work
-    assert visit("1.1.1.1", **{"x-forwarded-for": "9.9.9.9"}) == 429
-    assert visit("2.2.2.2") == 200
-    clock[0] += main.PER_SECONDS
-    assert visit("1.1.1.1") == 200
-
-
-def test_the_first_visit_is_not_a_guess(client, monkeypatch):
-    monkeypatch.setattr(main, "PASSWORD", "right")
-    for _ in range(main.TRIES + 5):
-        assert client.get("/").status_code == 401
-    assert client.get("/", auth=("me", "right")).status_code == 200
-
-
-def test_ipv6_neighbours_count_as_one_address(client, monkeypatch):
-    monkeypatch.setattr(main, "PASSWORD", "right")
-    monkeypatch.setattr(main, "ONLINE", "localhost")
-    for i in range(main.TRIES):
-        client.get("/", auth=("me", "wrong"), headers={"cf-connecting-ip": f"2001:db8::{i:x}"})
-    assert client.get("/", auth=("me", "right"), headers={"cf-connecting-ip": "2001:db8:0:0:ff::1"}).status_code == 429
-
 
 @pytest.mark.parametrize("site", ["cross-site", "same-site", "none"])
 def test_other_sites_cannot_write(client, site):

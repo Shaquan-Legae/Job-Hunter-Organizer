@@ -1,12 +1,8 @@
 """The web layer: checks what comes in, calls the other files, sends JSON back."""
-import base64
 import json
 import os
-import secrets
 import sqlite3
-import time
 from datetime import date, datetime
-from ipaddress import ip_address, ip_network
 from pathlib import Path
 from typing import Annotated, Literal
 from zoneinfo import ZoneInfo
@@ -24,12 +20,6 @@ from .extract import ME, find_answers, read_note
 from .plan import day_plan, rank
 
 ONLINE = os.getenv("RENDER_EXTERNAL_HOSTNAME")  # Render sets this to the site's address
-PASSWORD = os.getenv("APP_PASSWORD", "").strip()
-if ONLINE and not PASSWORD:
-    raise RuntimeError("Set APP_PASSWORD. Without it, anyone could read your notes and use your Gemini key.")
-
-if ONLINE and len(PASSWORD) < 16:
-    raise RuntimeError("Make APP_PASSWORD at least 16 characters. Short passwords can be guessed.")
 
 HEADERS = {
     "Content-Security-Policy": "default-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
@@ -41,7 +31,6 @@ HEADERS = {
 }
 NOT_ACCEPTED = ("That was not accepted. Text can’t be empty, notes can be up to 12,000 characters, "
                 "and dates must be from 2000 to 2100.")
-TRIES, PER_SECONDS = 10, 60  # wrong passwords allowed from one address before it has to wait
 
 # No /docs pages: they load outside scripts. A note is at most 12,000 characters, so 100 KB is plenty.
 app = FastAPI(title="Job-hunt organiser", docs_url=None, redoc_url=None, openapi_url=None, max_body_size=100_000)
@@ -50,52 +39,13 @@ app.add_middleware(TrustedHostMiddleware,
                    allowed_hosts=["localhost", "127.0.0.1"] + ([ONLINE] if ONLINE else []))
 
 
-def password_ok(header: str) -> bool:
-    """HTTP Basic: the browser asks for the password itself. Any user name is accepted."""
-    try:
-        given = base64.b64decode(header.removeprefix("Basic "), validate=True).partition(b":")[2]
-    except ValueError:
-        return False
-    return secrets.compare_digest(given, PASSWORD.encode())
-
-
-wrong: dict[str, list[float]] = {}  # address -> times of its recent wrong passwords
-
-
-def caller(request) -> str:
-    """Render sits behind Cloudflare, which sets this header itself. X-Forwarded-For can be faked."""
-    address = (ONLINE and request.headers.get("cf-connecting-ip")) or request.client.host
-    try:
-        if ip_address(address).version == 6:  # one IPv6 customer has a whole /64 to pick from
-            return str(ip_network(f"{address}/64", strict=False))
-    except ValueError:
-        pass  # not an IP address, so it is used as it is
-    return address
-
-
-def refused(request) -> Response | None:
-    """Everything that is turned away before the app looks at the request."""
-    # A browser sends the saved password even when another site makes the request, so only our own page may write.
-    if request.method not in ("GET", "HEAD") and request.headers.get("sec-fetch-site", "same-origin") != "same-origin":
-        return Response("Requests from other sites are not allowed.", 403)
-    if not PASSWORD:
-        return None
-    given, address, now = request.headers.get("authorization", ""), caller(request), time.monotonic()
-    recent = [t for t in wrong.get(address, []) if now - t < PER_SECONDS]
-    if len(recent) >= TRIES:
-        return Response("Too many wrong passwords. Wait a minute, then try again.", 429, {"Retry-After": str(PER_SECONDS)})
-    if password_ok(given):
-        return None
-    if given:  # the browser's first visit has no password yet, and that isn't a guess
-        if len(wrong) > 10_000:
-            wrong.clear()  # shortcut: forgets everyone rather than fill the memory, fine for one user
-        wrong[address] = recent + [now]
-    return Response("Password needed.", 401, {"WWW-Authenticate": 'Basic realm="Job-hunt organiser"'})
-
-
 @app.middleware("http")
 async def protect(request, call_next):
-    response = refused(request) or await call_next(request)
+    # Another site can make the visitor's browser send requests here, so only our own page may write.
+    if request.method not in ("GET", "HEAD") and request.headers.get("sec-fetch-site", "same-origin") != "same-origin":
+        response = Response("Requests from other sites are not allowed.", 403)
+    else:
+        response = await call_next(request)
     response.headers.update(HEADERS)
     if request.url.path.startswith("/api/"):
         response.headers["Cache-Control"] = "no-store"  # private notes stay out of the browser's cache

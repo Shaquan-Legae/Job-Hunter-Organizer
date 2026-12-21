@@ -137,7 +137,7 @@ A high-importance task moves up one level, but never above work that is due toda
 - **"Me" stays "Me".** If you type "me" or "myself" as the owner, the task stays on your own list.
 - **Editing clears the flags**, because a person has now looked at the task. Ticking it off doesn't.
 - **Status codes** say what went wrong: 409 for a repeated note or a question with no notes to search, 422 for bad input, 502 when Gemini failed.
-- **Password.** If `APP_PASSWORD` is set, every page and address needs it. Online the app refuses to start without one of at least 16 characters, because a forgotten or short password would show your notes to everyone. See [Protection](#protection).
+- **No login.** Anyone who can open the app can read, change and delete everything in it. That suits one person on their own computer. See [Protection](#protection).
 
 ### `static/`: the page
 
@@ -159,8 +159,7 @@ A separate AI agent tried to break a copy of the app. Each problem it found was 
 
 | Attack | What stops it |
 |---|---|
-| Guessing the password | After ten wrong tries in a minute, that address waits, even if the next try is right. The address comes from a header that Cloudflare sets in front of Render, because the usual one can be faked. |
-| Another website using your saved password | Only the app's own page may change anything, and only JSON is accepted. |
+| Another website sending requests through your browser | Only the app's own page may change anything, and only JSON is accepted. |
 | Reaching the app under another name (DNS rebinding) | It answers only to `localhost` and its own Render address. |
 | Filling the server's memory | Anything over 100 KB is cut off and refused. |
 | Code hidden in a note | Text is only added as text, and a browser rule (Content Security Policy) blocks scripts that aren't the app's own. |
@@ -169,7 +168,7 @@ A separate AI agent tried to break a copy of the app. Each problem it found was 
 | Private notes left in a browser cache or a log | Data is marked `no-store`, and error answers never repeat what you sent. |
 | A bad new version of a library | `requirements.txt` names exact versions of the libraries the app uses directly. The ones those bring in are not fixed. An audit on 21 December 2026 found no known problems in them. |
 
-**What this doesn't cover.** Someone with many addresses can keep guessing, so the password must be long and random. Anyone who has it can read and delete everything. No list like this can promise that nothing was missed.
+**What this doesn't cover.** There is no login, so if the app is online, anyone with its address can read and delete everything and use up the Gemini limit. No list like this can promise that nothing was missed.
 
 ## How it is tested
 
@@ -185,7 +184,7 @@ The tests replace the AI on purpose. A real AI can answer differently each time,
 
 | If this happened | I would |
 |---|---|
-| More than one person used it | Add logins, and an owner on every note and task |
+| It held private notes online, or more than one person used it | Add logins, and an owner on every note and task |
 | Many people used it online | Use a paid Gemini tier for privacy, and limit how often each person can call it |
 | Notes became very long | Split them, then remove repeated tasks |
 | The AI was often wrong | Collect the wrong answers as new samples first, and then change the prompt or model |

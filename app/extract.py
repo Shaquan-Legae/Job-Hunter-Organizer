@@ -84,7 +84,8 @@ def check(raw: RawNote, text: str, written_on: date) -> dict:
         owner = item.owner.strip() or None
         if owner and owner.lower() in ("me", "i", "you"):
             owner = "Me"
-            if not re.search(r"\b(i|me|my|you|your|we|our|us)\b", _plain(quote or text)):
+            named = re.search(r"\b(i|me|my|you|your|we|our|us)\b", _plain(quote or text))
+            if not named and not (quote and re.search(r"\b(i|you|we)\b", _lead_in(text, quote))):
                 owner = None
         elif owner and not re.search(rf"\b{re.escape(_plain(owner))}\b", note):
             owner = None
@@ -106,6 +107,15 @@ def check(raw: RawNote, text: str, written_on: date) -> dict:
         })
     return {"title": raw.title.strip() or "Untitled note", "company": raw.company.strip(),
             "summary": raw.summary.strip(), "tasks": tasks}
+
+
+def _lead_in(text: str, quote: str) -> str:
+    """The words before the quote in its sentence or bullet: "You also need to" [finish the test]."""
+    for part in re.split(r"[.!?]\s|\n\s*(?:[-*•]|\n)", text):
+        before, found, _ = _plain(part).partition(_plain(quote))
+        if found:
+            return before
+    return ""
 
 
 def _plain(text: str) -> str:

@@ -49,6 +49,12 @@ def test_me_needs_support_in_the_quote():
     assert checked({**CV, "quote": "Thandi will phone"})[0]["owner"] is None
 
 
+def test_me_can_be_named_just_before_the_quote():
+    note = "Thandi phoned.\nYou also need to finish the\ntest by Friday."
+    assert checked({**CV, "quote": "finish the test by Friday"}, note=note)[0]["owner"] == "Me"
+    assert checked({**CV, "quote": "finish the test"}, note="- you did well\n- finish the test")[0]["owner"] is None
+
+
 def test_owner_must_be_a_whole_word():
     assert checked({**CALL, "owner": "Than"})[0]["owner"] is None
 

@@ -59,8 +59,11 @@ async function refresh(quiet) {
   $('today').textContent = showDate(state.today);
   $('written_on').defaultValue = state.today; // changes the field only if the person hasn't
   if (!state.notes.some(note => note.id === shown)) shown = everyTask()[0]?.note_id ?? state.notes[0]?.id;
-  if (answer) answer.places = answer.places.filter(place => state.notes.some(note => note.id === place.note_id));
-  if (!everyMark().some(mark => mark.id === open)) open = everyTask().find(task => task.note_id === shown)?.id;
+  if (answer?.places.length) {
+    answer.places = answer.places.filter(isSaved);
+    if (!answer.places.length) answer = undefined; // its note was deleted
+  }
+  if (!everyMark().some(mark => mark.id === open)) open = firstTask();
   drawWork();
   drawSheet();
   document.querySelector('main').hidden = false;
@@ -68,7 +71,10 @@ async function refresh(quiet) {
 }
 
 const everyTask = () => [...state.mine, ...state.waiting, ...state.done];
+const firstTask = () => everyTask().find(task => task.note_id === shown)?.id;
 const everyMark = () => [...answer?.places ?? [], ...everyTask()];
+
+const isSaved = place => state.notes.some(note => note.id === place.note_id);
 
 function drawWork() {
   const { plan, mine, waiting, done, notes } = state;
@@ -171,7 +177,7 @@ function drawLibrary() {
   const groups = new Map();
   for (const note of state.notes) {
     const days = (new Date(state.today) - new Date(note.written_on)) / 864e5;
-    const heading = days <= 0 ? 'Today' : days === 1 ? 'Yesterday' : days <= 7 ? 'Last 7 days' : days <= 30 ? 'Last 30 days' : 'Older';
+    const heading = days < 0 ? 'Upcoming' : days === 0 ? 'Today' : days === 1 ? 'Yesterday' : days <= 7 ? 'Last 7 days' : days <= 30 ? 'Last 30 days' : 'Older';
     groups.set(heading, [...groups.get(heading) ?? [], note]);
   }
   $('library').hidden = false;
@@ -180,7 +186,7 @@ function drawLibrary() {
   $('library-list').replaceChildren(...groups.size ? [...groups].flatMap(([heading, notes]) => [
     el('h3', {}, heading),
     el('ul', {}, ...notes.map(note => el('li', {}, drawEntry(note)))),
-  ]) : [el('p', { className: 'hint' }, 'The notes you add are kept here.')]);
+  ]) : [el('p', { className: 'hint' }, 'The notes you add are listed here.')]);
 }
 
 function drawEntry(note) {
@@ -191,11 +197,12 @@ function drawEntry(note) {
   if (note.id === shown && $('note-form').hidden) entry.setAttribute('aria-current', 'true');
   entry.addEventListener('click', () => {
     shown = note.id;
-    open = everyTask().find(task => task.note_id === shown)?.id;
+    open = firstTask();
     adding = false;
     showLibrary(false);
     drawWork();
     drawSheet();
+    $('sheet').scrollTop = 0;
     $(entry.id).focus({ preventScroll: true }); // drawing again removed the button
     if ($('library-toggle').offsetParent) $('note-title').focus(); // on a small screen the list has closed
   });
@@ -321,20 +328,27 @@ $('ask-form').addEventListener('submit', async event => {
   const question = form.question.value.trim();
   button.disabled = true;
   await run(async () => {
+    clearTimeout(clearing); // an older message's timer would clear this one
     $('status').textContent = 'Looking through your notes…';
     const found = await api('/api/ask', 'POST', { question });
-    answer = { ...found, question, places: found.places.map((place, i) => ({ ...place, id: `answer-${i}` })) };
+    const focused = document.activeElement.id; // read after the wait and before drawing removes it
+    answer = { ...found, question, places: found.places.filter(isSaved).map((place, i) => ({ ...place, id: `answer-${i}` })) };
     if (answer.places.length && $('note-form').hidden) showMark(answer.places[0]); // never covers a note being written
-    drawAnswer();
+    else if (!everyMark().some(mark => mark.id === open)) open = firstTask();
+    drawWork();
+    drawSheet(); // the last answer's marks go
+    if (matchMedia('(min-width: 62rem)').matches) document.querySelector('mark.open')?.scrollIntoView({ block: 'center' });
     say(`Places found: ${answer.places.length}.`);
-    if (['', 'question'].includes(document.activeElement.id)) $('answer-title').focus();
+    if (['', 'question'].includes(focused)) $('answer-title').focus();
+    else $(focused)?.focus({ preventScroll: true });
   });
   if ($('error').textContent) $('status').textContent = '';
   button.disabled = false;
+  if (document.activeElement === document.body) button.focus(); // a disabled button loses focus
 });
 $('answer-close').addEventListener('click', () => {
   answer = undefined;
-  open = everyTask().find(task => task.note_id === shown)?.id;
+  open = firstTask();
   drawWork();
   drawSheet();
   $('question').focus();

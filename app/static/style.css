@@ -1,4 +1,4 @@
-/* An editor's red and blue pencil. Blue marks the words a task came from. Red means "look at this".
+/* An editor's red and blue pencil. Blue marks the words a task or an answer came from. Red means "look at this".
    Anything in the serif is word for word from your note. */
 @font-face {
   font-family: "Schibsted Grotesk"; font-weight: 400 600; font-display: swap;
@@ -82,8 +82,7 @@ p { text-wrap: pretty; }
 /* Page */
 #side { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; min-height: 3rem; margin-block-end: .75rem; }
 h1 { margin-inline-end: auto; }
-#new-note { order: 1; }
-#library { order: 2; flex-basis: 100%; }
+#library { flex-basis: 100%; }
 #library:not(.shown) { display: none; }
 #library-title { display: none; } /* the button above says it */
 #tools { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; min-height: 2.75rem; margin-block-end: 1.5rem; }
@@ -107,7 +106,7 @@ main > *, .task > * { min-width: 0; }
 .entry span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .entry[aria-current] { background: var(--mark); }
 .entry:active { scale: none; }
-@media (min-width: 80rem) {
+@media screen and (min-width: 80rem) {
   body { display: grid; grid-template-columns: 16rem minmax(0, 1fr); max-width: none; padding: 0; }
   #side { position: sticky; inset-block-start: 0; height: 100dvh; overflow-y: auto; display: block; margin: 0; padding: 1.25rem .75rem; background: var(--shelf); }
   h1 { padding: .5rem .75rem 1.25rem; }
@@ -278,7 +277,7 @@ dialog::backdrop { background: rgb(15 22 40 / .45); overflow: hidden; overscroll
 @media print {
   :root { color-scheme: light; --desk: #fff; --ink: #000; --soft: #444; --red: oklch(.45 .17 28); }
   body { display: block; max-width: none; min-height: 0; padding: 0; font-size: 11pt; }
-  search, #side button, #library, #print, #intro, #answer, #plan-section .bar > :not(h2), #plan > .hint, #done-section, #sheet, #messages, .edit, .quote { display: none !important; }
+  search, #side button, #library, #print, #intro, #answer, #plan-section .bar > :not(h2), #plan > .task ~ .hint, #done-section, #sheet, dialog, #messages, .edit, .quote { display: none !important; }
   main { display: block; }
   #work { gap: 1.5rem; }
   h2 { break-after: avoid; }

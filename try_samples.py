@@ -16,6 +16,11 @@ from app.extract import read_note
 FOLDER = Path(__file__).parent / "samples"
 
 
+def fits(task: dict, want: dict) -> bool:
+    return (any(word in task["task"].lower() for word in want["about"])
+            and all(task[f] == want[f] for f in ("owner", "due") if f in want))
+
+
 def problems(result: dict, expected: dict) -> list[str]:
     tasks, found = result["tasks"], []
     for want in expected["tasks"]:
@@ -24,10 +29,11 @@ def problems(result: dict, expected: dict) -> list[str]:
             found.append(f"Missed the task about “{want['about'][0]}”.")
             continue
         fields = [f for f in ("owner", "due") if f in want]
-        if not any(all(t[f] == want[f] for f in fields) for t in match):  # one task must have it all right
+        if not any(fits(t, want) for t in match):  # one task must have it all right
             found.append(f"“{match[0]['task']}”: " + ", ".join(
                 f"{f} is {match[0][f]}, should be {want[f]}" for f in fields if match[0][f] != want[f]) + ".")
-        elif "due" in want and any(t["due"] not in (None, want["due"]) for t in match):
+        elif "due" in want and any(t["due"] not in (None, want["due"]) for t in match
+                                   if not any(fits(t, other) for other in expected["tasks"])):
             found.append(f"“{match[0]['task']}” also has a wrong date.")
         if "not_owner" in want and any(t["owner"] == want["not_owner"] for t in match):
             found.append(f"“{match[0]['task']}”: owner should not be {want['not_owner']}.")

@@ -39,7 +39,8 @@ HEADERS = {
     "X-Content-Type-Options": "nosniff",
     **({"Strict-Transport-Security": "max-age=31536000"} if ONLINE else {}),
 }
-NOT_ACCEPTED = "That was not accepted. Notes can be up to 12,000 characters, and dates must be from 2000 to 2100."
+NOT_ACCEPTED = ("That was not accepted. Text can’t be empty, notes can be up to 12,000 characters, "
+                "and dates must be from 2000 to 2100.")
 TRIES, PER_SECONDS = 10, 60  # wrong passwords allowed from one address before it has to wait
 
 # No /docs pages: they load outside scripts. A note is at most 12,000 characters, so 100 KB is plenty.

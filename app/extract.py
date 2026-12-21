@@ -59,7 +59,7 @@ For each task:
 def read_note(text: str, written_on: date) -> dict:
     """Ask the AI, allow one retry if its JSON is unusable, then check every claim."""
     # A note that contains "</note>" could otherwise pretend the data has ended.
-    prompt = PROMPT.replace("{note}", re.sub(r"</?note>", "", text, flags=re.I))
+    prompt = PROMPT.replace("{note}", re.sub(r"<\s*/?\s*note\s*>", " ", text, flags=re.I))
     for attempt in range(2):
         try:
             raw = RawNote.model_validate_json(ai.ask(prompt, RawNote.model_json_schema()))
@@ -99,6 +99,8 @@ def check(raw: RawNote, text: str, written_on: date) -> dict:
             due_words = ""
         if due_words:
             due, sure = resolve(due_words, written_on)
+            if due and not 2000 <= due.year <= 2100:  # surely a typing mistake
+                due, sure = None, False
             if not sure:
                 flags.append(f"“{due_words}” can mean more than one date. Check it." if due else
                              f"“{due_words}” couldn't be turned into a date. Set one if you know it.")
@@ -113,8 +115,11 @@ def check(raw: RawNote, text: str, written_on: date) -> dict:
             "due_words": due_words, "quote": quote, "minutes": min(max(item.minutes, 5), 480),
             "importance": item.importance, "flags": json.dumps(flags),
         })
+    summary = raw.summary.strip()
+    if len(raw.tasks) > MOST_TASKS:
+        summary += f" Only the first {MOST_TASKS} tasks were kept, so check the rest of the note."
     return {"title": raw.title.strip() or "Untitled note", "company": raw.company.strip(),
-            "summary": raw.summary.strip(), "tasks": tasks}
+            "summary": summary, "tasks": tasks}
 
 
 def _has_words(note: str, words: str) -> bool:
@@ -124,8 +129,9 @@ def _has_words(note: str, words: str) -> bool:
 
 def _lead_in(text: str, quote: str) -> str:
     """The words before the quote in its sentence or bullet: "You also need to" [finish the test]."""
+    wanted = _plain(quote)
     for part in re.split(r"[.!?]\s|\n\s*(?:[-*•]|\n)", text):
-        before, found, _ = _plain(part).partition(_plain(quote))
+        before, found, _ = _plain(part).partition(wanted)
         if found:
             return before
     return ""

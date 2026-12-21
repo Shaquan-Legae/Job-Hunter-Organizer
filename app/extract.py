@@ -10,6 +10,7 @@ from . import ai
 from .dates import resolve
 
 ME = ("me", "myself", "i", "you")
+MOST_TASKS = 50  # a hostile note could make the AI return thousands
 
 
 class RawTask(BaseModel):
@@ -71,8 +72,8 @@ def read_note(text: str, written_on: date) -> dict:
 def check(raw: RawNote, text: str, written_on: date) -> dict:
     """Keep only what the note supports. Anything doubtful gets a flag for the person to look at."""
     note, tasks = _plain(text), []
-    for item in raw.tasks:
-        name = item.task.strip()
+    for item in raw.tasks[:MOST_TASKS]:
+        name = item.task.strip()[:200]
         if not name:
             continue
         flags = []
@@ -92,7 +93,7 @@ def check(raw: RawNote, text: str, written_on: date) -> dict:
             owner = None
             flags.append(f"The AI suggested {item.owner.strip()}, who isn't in your note.")
 
-        due, due_words = None, item.due_words.strip()
+        due, due_words = None, item.due_words.strip()[:200]
         if due_words and not _has_words(note, due_words):
             flags.append(f"The AI gave a deadline that isn't in your note: “{due_words}”.")
             due_words = ""

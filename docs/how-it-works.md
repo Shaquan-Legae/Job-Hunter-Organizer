@@ -35,6 +35,7 @@ You paste: *"Please send me your CV by Friday."* The date of the note is Monday 
 - **The key** comes from the `GEMINI_API_KEY` environment variable and goes in a header, never in the web address, because addresses end up in logs.
 - **`store: false`** asks Google not to keep the request for later retrieval. This is separate from the free-tier rule that lets Google use content to improve its products.
 - **The schema** makes Gemini answer in a fixed shape. The answer is still checked when it arrives, because a schema controls the shape and not the truth.
+- **If Gemini is overloaded** (error 503), the app waits and tries again, twice at most.
 - **Every failure becomes a plain message**: no key, wrong key, limit reached, no internet, too slow, or an unreadable answer. In each case nothing is saved, and your text stays on the page.
 
 ### `extract.py`: the prompt and the checks
@@ -60,14 +61,14 @@ If the answer can't be read at all, the app asks once more and then stops with a
 
 ### `dates.py`: words into dates
 
-It works in three steps: tidy the words, find every date in them, then decide. Each phrase gives a date, and also whether the app is **sure**. Two different dates in one phrase are never sure; the last one is used, because people correct themselves ("the 15th, no wait, the 12th").
+It works in three steps: tidy the words, find every date in them, then decide. Each phrase gives a date, and also whether the app is **sure**. It is only sure when everything agrees: one date, no other weekday, and no date words left unread. If there are two dates it uses the last one and asks, because people correct themselves ("the 15th, no wait, the 12th").
 
 | Words (note written Monday 21 December 2026) | Date | Sure? |
 |---|---|---|
 | tomorrow, tmrw | 22 December 2026 | Yes |
 | by Friday, by Fri, end of day Friday | 25 December 2026 | Yes |
 | the 15th | 15 January 2027 | Yes: the next 15th |
-| 8 January | 8 January 2027 | Yes: the nearest one, up to 60 days back |
+| 8 January | 8 January 2027 | Yes: the nearest one. More than 14 days back, it asks |
 | end of January | 31 January 2027 | Yes |
 | 05/01/2027 | 5 January 2027 | No: day first in South Africa, month first in the United States |
 | next Friday | 1 January 2027 | No: people use it for this week's or next week's Friday |

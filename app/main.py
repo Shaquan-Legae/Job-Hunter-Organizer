@@ -3,11 +3,13 @@ import json
 import os
 import sqlite3
 from datetime import date, datetime
+from pathlib import Path
 from typing import Annotated, Literal
 from zoneinfo import ZoneInfo
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, StringConstraints
 
 from . import ai, db
@@ -107,3 +109,6 @@ def remove(table: Literal["notes", "tasks"], row_id: int) -> dict:
         if not db.delete(conn, table, row_id):
             raise HTTPException(404, "That no longer exists.")
     return {"ok": True}
+
+
+app.mount("/", StaticFiles(directory=Path(__file__).parent / "static", html=True))

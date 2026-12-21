@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en-ZA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Job-hunt organiser</title>
+  <link rel="icon" href="favicon.svg">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header>
+    <h1>Job-hunt organiser</h1>
+    <p id="today"></p>
+  </header>
+
+  <main>
+    <section id="add" aria-labelledby="add-title">
+      <h2 id="add-title">Add a note</h2>
+      <form id="note-form">
+        <label for="text">Paste an email, job advert or your own notes</label>
+        <textarea id="text" name="text" required aria-describedby="text-hint"></textarea>
+        <p id="text-hint" class="hint">The text is sent to Google Gemini. On its free tier, Google may use it to improve its products, so leave out ID numbers and passwords.</p>
+        <label for="written_on">Date of the note</label>
+        <input id="written_on" name="written_on" type="date" required aria-describedby="date-hint">
+        <p id="date-hint" class="hint">“Tomorrow” and “by Friday” are counted from this day.</p>
+        <button class="primary">Find the tasks</button>
+        <div id="reading" hidden>
+          <label for="reading-bar">Reading your note. This can take up to a minute.</label>
+          <progress id="reading-bar"></progress>
+        </div>
+      </form>
+      <p id="status" role="status"></p>
+      <p id="error" role="alert"></p>
+    </section>
+
+    <div id="work">
+      <section aria-labelledby="plan-title">
+        <h2 id="plan-title">Today’s plan</h2>
+        <label for="minutes">Time you have today</label>
+        <select id="minutes">
+          <option value="30">30 minutes</option>
+          <option value="60">1 hour</option>
+          <option value="120" selected>2 hours</option>
+          <option value="240">4 hours</option>
+          <option value="480">8 hours</option>
+        </select>
+        <div id="plan"></div>
+      </section>
+
+      <section aria-labelledby="mine-title">
+        <h2 id="mine-title" tabindex="-1">My tasks</h2>
+        <div id="mine"></div>
+      </section>
+
+      <section aria-labelledby="waiting-title">
+        <h2 id="waiting-title">Waiting on others</h2>
+        <div id="waiting"></div>
+      </section>
+
+      <section aria-labelledby="done-title">
+        <h2 id="done-title">Done</h2>
+        <div id="done"></div>
+      </section>
+    </div>
+
+    <section id="notes-section" aria-labelledby="notes-title">
+      <h2 id="notes-title" tabindex="-1">Notes</h2>
+      <div id="notes"></div>
+    </section>
+  </main>
+
+  <dialog id="edit" aria-labelledby="edit-title">
+    <h1 id="edit-title">Edit task</h1>
+    <form id="edit-form" method="dialog">
+      <label for="e-task">Task</label>
+      <input id="e-task" name="task" required maxlength="200" autofocus>
+      <label for="e-owner">Owner</label>
+      <input id="e-owner" name="owner" maxlength="100" aria-describedby="owner-hint">
+      <p id="owner-hint" class="hint">“Me”, or the person you are waiting on. Leave empty if you don’t know.</p>
+      <label for="e-due">Due date</label>
+      <input id="e-due" name="due" type="date">
+      <label for="e-minutes">Minutes needed</label>
+      <input id="e-minutes" name="minutes" type="number" min="5" max="480" required>
+      <label for="e-importance">Importance</label>
+      <select id="e-importance" name="importance">
+        <option value="normal">Normal</option>
+        <option value="high">High</option>
+      </select>
+      <p id="edit-error" role="alert"></p>
+      <div class="buttons">
+        <button type="button" id="edit-delete" class="danger">Delete task</button>
+        <button type="button" id="edit-cancel">Cancel</button>
+        <button class="primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="confirm" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+    <h1 id="confirm-title"></h1>
+    <p id="confirm-text"></p>
+    <form method="dialog" class="buttons">
+      <button value="delete" class="danger">Delete</button>
+      <button autofocus>Keep</button>
+    </form>
+  </dialog>
+</body>
+</html>

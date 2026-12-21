@@ -72,8 +72,8 @@ def _ask(prompt: str, shape: type[BaseModel]):
 
 
 def _as_data(text: str) -> str:
-    """A note that contains "</note>" could otherwise pretend the data has ended."""
-    return re.sub(r"<(?=\s*/?\s*note\b)", "(", text, flags=re.I)
+    """A note that contains "</note>" could otherwise pretend the data has ended. "<Note to self" is left alone."""
+    return re.sub(r"<(?=\s*/\s*note\b|\s*note\s*>)", "(", text, flags=re.I)
 
 
 def check(raw: RawNote, text: str, written_on: date) -> dict:
@@ -130,8 +130,8 @@ def check(raw: RawNote, text: str, written_on: date) -> dict:
 
 
 def _has_words(note: str, words: str) -> bool:
-    """Whole words only: "8 January" is not in "18 January"."""
-    return re.search(rf"(?<!\w){re.escape(_plain(words))}(?!\w)", note) is not None
+    """Whole words only: "8 January" is not in "18 January", but it is in "_8 January_"."""
+    return re.search(rf"(?<![^\W_]){re.escape(_plain(words))}(?![^\W_])", note) is not None
 
 
 def _lead_in(text: str, quote: str) -> str:

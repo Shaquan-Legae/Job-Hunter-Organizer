@@ -47,7 +47,7 @@ def ask(prompt: str, schema: dict) -> str:
     except httpx.HTTPStatusError as error:
         code = error.response.status_code
         if code == 429:
-            raise AIError("The Gemini limit was reached. Wait a minute, then try again.")
+            raise AIError("The Gemini limit was reached. Wait a minute, then try again. If that fails, today's free limit may be used up.")
         if code == 503:
             raise AIError("Gemini is too busy right now. Nothing was saved. Try again in a minute.")
         if code in (401, 403):

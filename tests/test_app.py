@@ -1,5 +1,8 @@
 """Everything except the AI's reading. The AI is replaced by a fixed answer, so these never need a key."""
 import json
+import os
+import subprocess
+import sys
 from datetime import date
 
 import pytest
@@ -200,3 +203,18 @@ def test_missing_rows_and_other_hosts(client):
 @pytest.mark.parametrize("text", ["", "   ", "x" * 12_001])
 def test_empty_and_huge_notes_are_refused(client, text):
     assert client.post("/api/notes", json={"text": text}).status_code == 422
+
+
+def test_password_protects_the_page_and_the_data(client, monkeypatch):
+    monkeypatch.setattr(main, "PASSWORD", "correct horsé")
+    for path in ("/", "/api/state", "/docs"):
+        assert client.get(path).status_code == 401
+        assert client.get(path, auth=("me", "wrong")).status_code == 401
+        assert client.get(path, auth=("me", "correct horsé".encode())).status_code == 200
+    assert client.get("/", headers={"authorization": "Basic %%%"}).status_code == 401
+
+
+def test_it_refuses_to_start_online_without_a_password():
+    env = {**os.environ, "RENDER_EXTERNAL_HOSTNAME": "x.onrender.com", "APP_PASSWORD": ""}
+    result = subprocess.run([sys.executable, "-c", "import app.main"], env=env, capture_output=True, text=True)
+    assert "Set APP_PASSWORD" in result.stderr

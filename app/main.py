@@ -1,13 +1,15 @@
 """The web layer: checks what comes in, calls the other files, sends JSON back."""
+import base64
 import json
 import os
+import secrets
 import sqlite3
 from datetime import date, datetime
 from pathlib import Path
 from typing import Annotated, Literal
 from zoneinfo import ZoneInfo
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Response
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, StringConstraints
@@ -16,14 +18,30 @@ from . import ai, db
 from .extract import ME, read_note
 from .plan import day_plan, rank
 
+ONLINE = os.getenv("RENDER_EXTERNAL_HOSTNAME")  # Render sets this to the site's address
+PASSWORD = os.getenv("APP_PASSWORD", "").strip()
+if ONLINE and not PASSWORD:
+    raise RuntimeError("Set APP_PASSWORD. Without it, anyone could read your notes and use your Gemini key.")
+
 app = FastAPI(title="Job-hunt organiser")
 # Refuses requests that arrive under another site's name (DNS rebinding).
 app.add_middleware(TrustedHostMiddleware,
-                   allowed_hosts=os.getenv("ALLOWED_HOSTS", "localhost,127.0.0.1").split(","))
+                   allowed_hosts=["localhost", "127.0.0.1"] + ([ONLINE] if ONLINE else []))
+
+
+def password_ok(header: str) -> bool:
+    """HTTP Basic: the browser asks for the password itself. Any user name is accepted."""
+    try:
+        given = base64.b64decode(header.removeprefix("Basic "), validate=True).partition(b":")[2]
+    except ValueError:
+        return False
+    return secrets.compare_digest(given, PASSWORD.encode())
 
 
 @app.middleware("http")
-async def security_headers(request, call_next):
+async def protect(request, call_next):
+    if PASSWORD and not password_ok(request.headers.get("authorization", "")):
+        return Response("Password needed.", 401, {"WWW-Authenticate": 'Basic realm="Job-hunt organiser"'})
     response = await call_next(request)
     if not request.url.path.startswith("/docs"):  # FastAPI's own docs page loads outside scripts
         response.headers["Content-Security-Policy"] = "default-src 'self'; frame-ancestors 'none'"

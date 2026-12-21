@@ -12,7 +12,7 @@ class AIError(Exception):
 
 
 def ask(prompt: str, schema: dict) -> str:
-    key = os.getenv("GEMINI_API_KEY")
+    key = os.getenv("GEMINI_API_KEY", "").strip()  # a pasted key often ends in a line break
     if not key:
         raise AIError("No Gemini key found. Set GEMINI_API_KEY, then restart. See the README.")
     try:
